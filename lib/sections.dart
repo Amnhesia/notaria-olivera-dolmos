@@ -1342,8 +1342,6 @@ class Pie extends StatelessWidget {
       _EnlacePie(texto: Config.telefonoVisible, onTap: () => abrir(telefonoUri), color: C.crema),
       _EnlacePie(texto: 'WhatsApp ${Config.whatsappVisible}', onTap: () => abrir(whatsappUri(Config.mensajeGeneral)), color: C.crema),
       _EnlacePie(texto: Config.correo, onTap: () => abrir(correoUri), color: C.crema),
-      const SizedBox(height: 4),
-      Text(Config.web, style: T.cuerpo(15, color: C.cobre, w: FontWeight.w500)),
     ]);
 
     return Container(

@@ -16,6 +16,7 @@ class Config {
   static const telefono = '+51922547273';
   static const telefonoVisible = '+51 922 547 273';
   static const correo = 'info@jonathanoliveranotario.pe';
+  /// Dominio propio (aún no activo; por ahora el sitio está en GitHub Pages).
   static const web = 'www.jonathanoliveranotario.pe';
 
   static const direccion = 'Jirón Bolognesi 136';
