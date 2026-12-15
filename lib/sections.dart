@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
-import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'config.dart';
+import 'mapa_google.dart';
 import 'models.dart';
 import 'theme.dart';
 import 'tramites.dart';
@@ -110,177 +110,186 @@ class Portada extends StatelessWidget {
   }
 }
 
-/// Tarjeta con la trayectoria del notario (datos de su currículum).
+/// Trayectoria del notario (datos de su currículum): retrato en arco y hitos.
 class Trayectoria extends StatelessWidget {
   const Trayectoria({super.key});
 
   static const _hitos = [
     ('2022', 'Maestro en Derecho Notarial', 'Universidad Inca Garcilaso de la Vega'),
     ('2022', 'Autor en Gaceta Notarial', '«El lavado de activos y su incidencia en la función notarial»'),
-    ('2019 – 2023', 'Abogado en notaría', 'Notaría Olivera Umeres (asistente desde 2014)'),
-    ('2015 – 2018', 'Técnico registral', 'SUNARP · Registros Públicos'),
+    ('2019–23', 'Abogado en notaría', 'Notaría Olivera Umeres, asistente desde 2014'),
+    ('2015–18', 'Técnico registral', 'SUNARP · Registros Públicos'),
     ('2014', 'Abogado colegiado', 'Pontificia Universidad Católica del Perú'),
+    ('+25', 'Cursos y diplomados', 'Derecho notarial y registral: SUNARP y Colegios de Notarios'),
   ];
 
   @override
   Widget build(BuildContext context) {
     final m = esMovil(context);
-    final fotoAncho = m ? 96.0 : (MediaQuery.sizeOf(context).width >= 1280 ? 118.0 : 104.0);
-    final foto = Container(
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        border: Border.all(color: C.cobre.withValues(alpha: .65)),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(fotoAncho / 2 + 5), bottom: const Radius.circular(3)),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(fotoAncho / 2), bottom: const Radius.circular(1)),
-        child: Image.asset(
-          'assets/img/notario.jpg',
-          width: fotoAncho,
-          height: fotoAncho * 4 / 3,
-          fit: BoxFit.cover,
-          alignment: const Alignment(0, -.4),
-          filterQuality: FilterQuality.high,
-        ),
-      ),
-    );
+    final amplio = MediaQuery.sizeOf(context).width >= 1280;
+    final fw = m ? 132.0 : (amplio ? 186.0 : 160.0);
 
-    return Container(
-      padding: EdgeInsets.all(m ? 24 : 34),
-      decoration: BoxDecoration(
-        color: C.cafe2.withValues(alpha: .92),
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: C.cobre.withValues(alpha: .28)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .28), blurRadius: 40, offset: const Offset(0, 20))],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+    final retrato = SizedBox(
+      width: fw + 16,
+      height: fw * 4 / 3 + 16,
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              foto,
-              SizedBox(width: m ? 18 : 24),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('TRAYECTORIA', style: T.etiqueta(color: C.cobre, size: 10.5)),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Jonathan',
-                      style: T.display(m ? 23 : 26, color: C.crema, w: FontWeight.w400, height: 1.1),
-                    ),
-                    Text(
-                      'Olivera Dolmos',
-                      style: T.display(m ? 23 : 26, color: C.crema, w: FontWeight.w400, height: 1.1),
-                    ),
-                    const SizedBox(height: 8),
-                    Text('Notario de Sicuani', style: T.cuerpo(15, color: C.cobre, italic: true, height: 1.4)),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Abogado · Maestro en Derecho Notarial',
-                      style: T.cuerpo(13, color: C.cremaSuave.withValues(alpha: .85), height: 1.5),
-                    ),
-                  ],
+          // contorno desplazado (eco del arco del logo)
+          Positioned(
+            left: 14,
+            top: 14,
+            child: _Arco(ancho: fw, alto: fw * 4 / 3, borde: C.cobre.withValues(alpha: .45)),
+          ),
+          Positioned(
+            left: 0,
+            top: 0,
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(fw / 2)),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 30, offset: const Offset(0, 16))],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(fw / 2)),
+                child: Image.asset(
+                  'assets/img/notario.jpg',
+                  width: fw,
+                  height: fw * 4 / 3,
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0, -.5),
+                  filterQuality: FilterQuality.high,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          Container(height: 1, color: C.crema.withValues(alpha: .12)),
-          const SizedBox(height: 22),
-          for (var i = 0; i < _hitos.length; i++) _Hito(h: _hitos[i], primero: i == 0, ultimo: i == _hitos.length - 1),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.only(top: 18),
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: C.crema.withValues(alpha: .12))),
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.school_outlined, color: C.cobre, size: 20),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Más de 25 cursos, diplomados y jornadas en derecho notarial y registral, '
-                    'con SUNARP y los Colegios de Notarios del Perú.',
-                    style: T.cuerpo(13, color: C.cremaSuave.withValues(alpha: .85), height: 1.55),
-                  ),
-                ),
-              ],
+          ),
+          // sello sobre el retrato
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              width: m ? 46 : 56,
+              height: m ? 46 : 56,
+              padding: EdgeInsets.all(m ? 9 : 11),
+              decoration: BoxDecoration(
+                color: C.cafe,
+                shape: BoxShape.circle,
+                border: Border.all(color: C.cobre, width: 1.2),
+              ),
+              child: Marca.isotipo(color: C.cobre),
             ),
           ),
         ],
       ),
     );
+
+    final datos = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('TRAYECTORIA', style: T.etiqueta(color: C.cobre, size: 10.5)),
+        const SizedBox(height: 12),
+        Text(
+          'Jonathan',
+          style: T.display(m ? 24 : 29, color: C.crema, w: FontWeight.w300, height: 1.08),
+        ),
+        Text(
+          'Olivera Dolmos',
+          style: T.display(m ? 24 : 29, color: C.crema, w: FontWeight.w300, height: 1.08),
+        ),
+        const SizedBox(height: 10),
+        Text('Notario de Sicuani', style: T.cuerpo(m ? 14.5 : 15.5, color: C.cobre, italic: true, height: 1.3)),
+        const SizedBox(height: 14),
+        const Greca(alto: 7, ancho: 54),
+        const SizedBox(height: 14),
+        for (final c in const ['Abogado · PUCP', 'Maestro en Derecho Notarial'])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(c, style: T.cuerpo(13, color: C.cremaSuave.withValues(alpha: .9), height: 1.4)),
+          ),
+      ],
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            retrato,
+            SizedBox(width: m ? 18 : 26),
+            Expanded(
+              child: Padding(padding: const EdgeInsets.only(bottom: 16), child: datos),
+            ),
+          ],
+        ),
+        SizedBox(height: m ? 34 : 40),
+        LayoutBuilder(
+          builder: (context, c) {
+            const gap = 26.0;
+            final w = (c.maxWidth - gap) / 2;
+            return Wrap(
+              spacing: gap,
+              runSpacing: 4,
+              children: [
+                for (final h in _hitos)
+                  SizedBox(
+                    width: w,
+                    child: _Hito(h: h),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
   }
 }
 
+/// Arco (rectángulo con la parte superior en semicírculo), solo contorno.
+class _Arco extends StatelessWidget {
+  const _Arco({required this.ancho, required this.alto, required this.borde});
+  final double ancho, alto;
+  final Color borde;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: ancho,
+    height: alto,
+    decoration: BoxDecoration(
+      border: Border.all(color: borde),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(ancho / 2)),
+    ),
+  );
+}
+
 class _Hito extends StatelessWidget {
-  const _Hito({required this.h, required this.primero, required this.ultimo});
+  const _Hito({required this.h});
   final (String, String, String) h;
-  final bool primero, ultimo;
   @override
   Widget build(BuildContext context) {
     final m = esMovil(context);
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!m)
-            SizedBox(
-              width: 84,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 1),
-                child: Text(
-                  h.$1,
-                  style: T.cuerpo(12.5, color: C.cobre, w: FontWeight.w600, height: 1.3),
-                ),
-              ),
-            ),
-          SizedBox(
-            width: 18,
-            child: Column(
-              children: [
-                const SizedBox(height: 4),
-                Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: primero ? C.cobre : C.cafe2,
-                    border: Border.all(color: C.cobre, width: 1.4),
-                  ),
-                ),
-                if (!ultimo) Expanded(child: Container(width: 1, color: C.cobre.withValues(alpha: .35))),
-              ],
-            ),
+          Row(
+            children: [
+              Container(width: 22, height: 1.5, color: C.cobre),
+              Expanded(child: Container(height: 1, color: C.crema.withValues(alpha: .12))),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: ultimo ? 6 : 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (m)
-                    Text(
-                      h.$1,
-                      style: T.cuerpo(12, color: C.cobre, w: FontWeight.w600, height: 1.4),
-                    ),
-                  Text(
-                    h.$2,
-                    style: T.cuerpo(14.5, color: C.crema, w: FontWeight.w500, height: 1.3),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(h.$3, style: T.cuerpo(12.5, color: C.cremaSuave.withValues(alpha: .8), height: 1.45)),
-                ],
-              ),
-            ),
+          const SizedBox(height: 12),
+          Text(
+            h.$1,
+            style: T.display(m ? 22 : 26, color: C.cobre, w: FontWeight.w200, height: 1),
           ),
+          const SizedBox(height: 8),
+          Text(
+            h.$2,
+            style: T.cuerpo(m ? 13.5 : 14.5, color: C.crema, w: FontWeight.w500, height: 1.3),
+          ),
+          const SizedBox(height: 3),
+          Text(h.$3, style: T.cuerpo(m ? 12 : 12.5, color: C.cremaSuave.withValues(alpha: .78), height: 1.45)),
         ],
       ),
     );
@@ -519,6 +528,8 @@ class SeccionTramites extends StatefulWidget {
 
 class _SeccionTramitesState extends State<SeccionTramites> {
   Categoria? cat;
+  bool todos = false;
+  static const _inicial = 9;
   final ctrl = TextEditingController();
 
   @override
@@ -561,8 +572,10 @@ class _SeccionTramitesState extends State<SeccionTramites> {
     final m = esMovil(context);
     final q = _norm(ctrl.text.trim());
     final lista = tramites
-        .where((t) => (cat == null || t.cat == cat) && (q.isEmpty || _coincide(_norm('${t.titulo} ${t.desc}'), q)))
+        .where((t) => (cat == null || t.cat == cat) && (q.isEmpty || _coincide(_norm('${t.titulo} ${t.desc} ${t.req.join(' ')}'), q)))
         .toList();
+    final recortar = !todos && lista.length > _inicial + 3;
+    final visibles = recortar ? lista.take(_inicial).toList() : lista;
 
     return Container(
       color: C.papel,
@@ -592,8 +605,23 @@ class _SeccionTramitesState extends State<SeccionTramites> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _Pestana(texto: 'Todos', activo: cat == null, onTap: () => setState(() => cat = null)),
-                        for (final c in Categoria.values) _Pestana(texto: c.nombre, activo: cat == c, onTap: () => setState(() => cat = c)),
+                        _Pestana(
+                          texto: 'Todos',
+                          activo: cat == null,
+                          onTap: () => setState(() {
+                            cat = null;
+                            todos = false;
+                          }),
+                        ),
+                        for (final c in Categoria.values)
+                          _Pestana(
+                            texto: c.corto,
+                            activo: cat == c,
+                            onTap: () => setState(() {
+                              cat = c;
+                              todos = false;
+                            }),
+                          ),
                       ],
                     ),
                   ),
@@ -651,9 +679,20 @@ class _SeccionTramitesState extends State<SeccionTramites> {
                       minAncho: 300,
                       maxCols: 3,
                       espacio: 24,
-                      children: [for (final t in lista) _TarjetaTramite(t: t)],
+                      children: [for (final t in visibles) _TarjetaTramite(t: t)],
                     ),
             ),
+            if (recortar) ...[
+              const SizedBox(height: 36),
+              Center(
+                child: Boton(
+                  texto: 'Ver los ${lista.length} trámites',
+                  estilo: EstiloBoton.bordeOscuro,
+                  icon: Icons.expand_more_rounded,
+                  onTap: () => setState(() => todos = true),
+                ),
+              ),
+            ],
             const SizedBox(height: 40),
             Container(
               padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
@@ -734,9 +773,11 @@ class _PestanaState extends State<_Pestana> {
 
 const iconosCat = {
   Categoria.escrituras: Icons.history_edu_outlined,
+  Categoria.empresas: Icons.business_center_outlined,
+  Categoria.familia: Icons.family_restroom_outlined,
   Categoria.poderes: Icons.handshake_outlined,
-  Categoria.legalizaciones: Icons.approval_outlined,
-  Categoria.nocontenciosos: Icons.diversity_3_outlined,
+  Categoria.certificaciones: Icons.approval_outlined,
+  Categoria.nocontenciosos: Icons.gavel_outlined,
   Categoria.vehicular: Icons.directions_car_outlined,
 };
 
@@ -982,6 +1023,145 @@ class _DialogoTramite extends StatelessWidget {
   }
 }
 
+// ═════════════════════════════ ENTIDADES (carrusel) ═════════════════════════════
+class Entidades extends StatefulWidget {
+  const Entidades({super.key});
+  @override
+  State<Entidades> createState() => _EntidadesState();
+}
+
+class _EntidadesState extends State<Entidades> with SingleTickerProviderStateMixin {
+  // (archivo, nombre, enlace oficial o null)
+  static const _lista = [
+    ('sunarp', 'SUNARP', 'https://www.gob.pe/sunarp'),
+    ('reniec', 'RENIEC', 'https://www.gob.pe/reniec'),
+    ('sunat', 'SUNAT', 'https://www.sunat.gob.pe'),
+    ('migraciones', 'Migraciones', 'https://www.gob.pe/migraciones'),
+    ('elperuano', 'El Peruano', 'https://www.elperuano.pe'),
+    ('colegio', 'Colegio de Notarios de Cusco y Madre de Dios', null),
+  ];
+  static const _anchoItem = 230.0;
+
+  late final AnimationController _giro = AnimationController(vsync: this, duration: const Duration(seconds: 28))..repeat();
+
+  @override
+  void dispose() {
+    _giro.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = esMovil(context);
+    const total = _anchoItem * 6;
+    final fila = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var k = 0; k < 3; k++)
+          for (final e in _lista) _LogoEntidad(archivo: e.$1, nombre: e.$2, enlace: e.$3, ancho: _anchoItem),
+      ],
+    );
+    return Container(
+      color: C.fondo,
+      padding: EdgeInsets.symmetric(vertical: m ? 56 : 76),
+      child: Column(
+        children: [
+          Text('ENLACES DE INTERÉS', style: T.etiqueta(color: C.cobreTexto, size: 11.5)),
+          const SizedBox(height: 10),
+          Text(
+            'Entidades con las que trabajamos a diario',
+            textAlign: TextAlign.center,
+            style: T.titulo(m ? 20 : 24, w: FontWeight.w400),
+          ),
+          const SizedBox(height: 14),
+          const Greca(alto: 8, ancho: 60),
+          SizedBox(height: m ? 30 : 40),
+          MouseRegion(
+            onEnter: (_) => _giro.stop(),
+            onExit: (_) => _giro.repeat(),
+            child: SizedBox(
+              height: 112,
+              child: ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (r) => const LinearGradient(
+                  colors: [Colors.transparent, Colors.black, Colors.black, Colors.transparent],
+                  stops: [0, .1, .9, 1],
+                ).createShader(r),
+                child: ClipRect(
+                  child: OverflowBox(
+                    alignment: Alignment.centerLeft,
+                    maxWidth: double.infinity,
+                    child: AnimatedBuilder(
+                      animation: _giro,
+                      builder: (_, child) => Transform.translate(offset: Offset(-_giro.value * total, 0), child: child),
+                      child: fila,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LogoEntidad extends StatefulWidget {
+  const _LogoEntidad({required this.archivo, required this.nombre, required this.enlace, required this.ancho});
+  final String archivo, nombre;
+  final String? enlace;
+  final double ancho;
+  @override
+  State<_LogoEntidad> createState() => _LogoEntidadState();
+}
+
+class _LogoEntidadState extends State<_LogoEntidad> {
+  bool hover = false;
+
+  // Tono café monocromo de la marca; a color al pasar el cursor.
+  static const _cafe = ColorFilter.matrix([
+    0.16, 0.30, 0.06, 0, 24, //
+    0.13, 0.25, 0.05, 0, 18, //
+    0.10, 0.20, 0.04, 0, 12, //
+    0, 0, 0, 1, 0,
+  ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final img = Image.asset(
+      'assets/img/entidades/${widget.archivo}.png',
+      height: 62,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+    );
+    return MouseRegion(
+      cursor: widget.enlace == null ? MouseCursor.defer : SystemMouseCursors.click,
+      onEnter: (_) => setState(() => hover = true),
+      onExit: (_) => setState(() => hover = false),
+      child: GestureDetector(
+        onTap: widget.enlace == null ? null : () => abrir(Uri.parse(widget.enlace!)),
+        child: Tooltip(
+          message: widget.nombre,
+          child: Container(
+            width: widget.ancho,
+            padding: const EdgeInsets.symmetric(horizontal: 28),
+            decoration: BoxDecoration(
+              border: Border(right: BorderSide(color: C.cobre.withValues(alpha: .25))),
+            ),
+            alignment: Alignment.center,
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 220),
+              opacity: hover ? 1 : .72,
+              child: hover ? img : ColorFiltered(colorFilter: _cafe, child: img),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 // ═════════════════════════════ NOSOTROS ═════════════════════════════
 class Nosotros extends StatelessWidget {
   const Nosotros({super.key});
@@ -1024,42 +1204,84 @@ class Nosotros extends StatelessWidget {
     final esc = esEscritorio(context);
     final m = esMovil(context);
 
+    // Biografía del notario (basada en su currículum).
+    final parrafos = [
+      'Abogado por la Pontificia Universidad Católica del Perú, colegiado desde 2014, y Maestro en Derecho Notarial '
+          'por la Universidad Inca Garcilaso de la Vega.',
+      'Su carrera une la función notarial y la registral. Inició en 2014 como asistente en la Notaría Olivera Umeres; '
+          'entre 2015 y 2018 se desempeñó como técnico registral en la Superintendencia Nacional de los Registros Públicos '
+          '(SUNARP), y de 2019 a 2023 volvió a la Notaría Olivera Umeres como abogado.',
+      'Se capacita de forma permanente: ha participado en más de 25 cursos, diplomados y jornadas de derecho notarial, '
+          'registral, inmobiliario y societario, organizados por SUNARP, los Colegios de Notarios del país y diversas '
+          'universidades. Es autor de «El lavado de activos y su incidencia en la función notarial», publicado por '
+          'Gaceta Notarial en 2022.',
+      'Hoy está al frente de la notaría como Notario de Sicuani, con el compromiso de brindar a la provincia de Canchis '
+          'un servicio notarial formal, confiable y cercano.',
+    ];
+
     final historia = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const EncabezadoSeccion(etiqueta: 'Nosotros', titulo: 'Fe pública y seguridad jurídica para Sicuani', centrado: false, claro: true),
-        const SizedBox(height: 30),
-        Text(
-          'Damos fe de los actos y contratos de personas, familias, empresas y organizaciones de Sicuani y de toda la '
-          'provincia de Canchis, con documentos formales y listos para inscribirse en los Registros Públicos.',
-          style: T.cuerpo(17, color: C.crema, height: 1.75),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          'Le acompañamos desde la primera consulta: revisamos sus documentos, le explicamos cada paso y le informamos '
-          'el costo antes de empezar, con trato respetuoso y en un lenguaje claro.',
-          style: T.cuerpo(16, color: C.cremaSuave, height: 1.75),
-        ),
-        const SizedBox(height: 30),
-        Row(
-          children: [
-            Container(width: 36, height: 1, color: C.cobre),
-            const SizedBox(width: 14),
-            Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(Config.notario, style: T.titulo(18, color: C.crema)),
-                  Text('Notario de Sicuani', style: T.cuerpo(14, color: C.cobre, italic: true)),
-                ],
-              ),
-            ),
-          ],
-        ),
+        const EncabezadoSeccion(etiqueta: 'Nuestro notario', titulo: 'Jonathan Olivera Dolmos', centrado: false, claro: true),
+        const SizedBox(height: 6),
+        Text('Abogado · Notario de Sicuani', style: T.cuerpo(m ? 16 : 18, color: C.cobre, italic: true, height: 1.4)),
+        const SizedBox(height: 28),
+        for (var i = 0; i < parrafos.length; i++) ...[
+          if (i > 0) const SizedBox(height: 16),
+          Text(
+            parrafos[i],
+            textAlign: m ? TextAlign.start : TextAlign.justify,
+            style: T.cuerpo(i == 0 ? 17 : 16, color: i == 0 ? C.crema : C.cremaSuave, height: 1.8),
+          ),
+        ],
       ],
     );
 
-    final sello = Center(child: Marca.sello(alto: m ? 220 : 360));
+    final fw = m ? 230.0 : 300.0;
+    final sello = Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: fw + 18,
+            height: fw * 4 / 3 + 18,
+            child: Stack(
+              children: [
+                Positioned(
+                  left: 18,
+                  top: 18,
+                  child: _Arco(ancho: fw, alto: fw * 4 / 3, borde: C.cobre.withValues(alpha: .5)),
+                ),
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(fw / 2)),
+                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 40, offset: const Offset(0, 20))],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(fw / 2)),
+                    child: Image.asset(
+                      'assets/img/notario.jpg',
+                      width: fw,
+                      height: fw * 4 / 3,
+                      fit: BoxFit.cover,
+                      alignment: const Alignment(0, -.3),
+                      filterQuality: FilterQuality.high,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          Text(
+            Config.notario,
+            style: T.titulo(17, color: C.crema, w: FontWeight.w600),
+          ),
+          const SizedBox(height: 2),
+          Text('Abogado – Notario', style: T.cuerpo(14.5, color: C.cobre, italic: true)),
+        ],
+      ),
+    );
 
     final servicios = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1121,12 +1343,12 @@ class Nosotros extends StatelessWidget {
                       ? Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Expanded(flex: 5, child: sello),
+                            Expanded(child: historia),
                             const SizedBox(width: 80),
-                            Expanded(flex: 6, child: historia),
+                            SizedBox(width: 340, child: sello),
                           ],
                         )
-                      : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [sello, const SizedBox(height: 48), historia]),
+                      : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [historia, const SizedBox(height: 56), sello]),
                   SizedBox(height: m ? 64 : 96),
                   servicios,
                 ],
@@ -1589,119 +1811,86 @@ class SeccionMapa extends StatefulWidget {
 }
 
 class _SeccionMapaState extends State<SeccionMapa> {
-  final mapa = MapController();
-  static const _zoomInicial = 17.0;
+  /// null = la notaría; si no, índice en Config.lugaresCercanos.
+  int? sel;
 
-  // Tono cálido y algo desaturado para que el mapa combine con la marca.
-  static const _filtroCalido = ColorFilter.matrix([
-    0.78, 0.17, 0.05, 0, 6, //
-    0.10, 0.80, 0.06, 0, 2, //
-    0.08, 0.14, 0.62, 0, 0, //
-    0, 0, 0, 1, 0,
-  ]);
-
-  void _zoom(double d) {
-    final cam = mapa.camera;
-    mapa.move(cam.center, (cam.zoom + d).clamp(5, 19));
-  }
+  String get _url => sel == null ? mapaEmbebido(Config.consultaMapa) : mapaEmbebido(Config.lugaresCercanos[sel!].$3, zoom: 17);
 
   @override
   Widget build(BuildContext context) {
     final m = esMovil(context);
     final esc = esEscritorio(context);
 
-    final mapaWidget = ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: Stack(
-        children: [
-          FlutterMap(
-            mapController: mapa,
-            options: const MapOptions(
-              initialCenter: Config.ubicacion,
-              initialZoom: _zoomInicial,
-              minZoom: 5,
-              maxZoom: 19,
-              interactionOptions: InteractionOptions(
-                flags: InteractiveFlag.drag | InteractiveFlag.pinchZoom | InteractiveFlag.doubleTapZoom | InteractiveFlag.flingAnimation,
-              ),
-            ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'pe.jonathanoliveranotario.web',
-                maxZoom: 19,
-                tileBuilder: (context, tile, _) => ColorFiltered(colorFilter: _filtroCalido, child: tile),
-              ),
-              const MarkerLayer(
-                markers: [Marker(point: Config.ubicacion, width: 260, height: 132, alignment: Alignment.topCenter, child: PinNotaria())],
-              ),
-            ],
-          ),
-          Positioned(
-            right: 10,
-            bottom: 8,
-            child: GestureDetector(
-              onTap: () => abrir(Uri.parse('https://www.openstreetmap.org/copyright')),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(color: C.papel.withValues(alpha: .88), borderRadius: BorderRadius.circular(2)),
-                child: Text('© OpenStreetMap', style: T.cuerpo(11.5, height: 1.2)),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 16,
-            top: 16,
-            child: Container(
-              decoration: BoxDecoration(
-                color: C.papel,
-                borderRadius: BorderRadius.circular(3),
-                border: Border.all(color: C.linea),
-                boxShadow: [BoxShadow(color: C.cafe.withValues(alpha: .15), blurRadius: 14, offset: const Offset(0, 6))],
-              ),
-              child: Column(
-                children: [
-                  _BotonMapa(icon: Icons.add, tip: 'Acercar', onTap: () => _zoom(1)),
-                  Container(height: 1, width: 44, color: C.linea),
-                  _BotonMapa(icon: Icons.remove, tip: 'Alejar', onTap: () => _zoom(-1)),
-                  Container(height: 1, width: 44, color: C.linea),
-                  _BotonMapa(
-                    icon: Icons.my_location_outlined,
-                    tip: 'Volver a la notaría',
-                    onTap: () => mapa.move(Config.ubicacion, _zoomInicial),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+    final mapaWidget = Container(
+      decoration: BoxDecoration(
+        color: C.linea,
+        border: Border.all(color: C.cobre.withValues(alpha: .35)),
       ),
+      padding: const EdgeInsets.all(6),
+      child: MapaGoogle(url: _url),
     );
 
+    Widget lugar({required int? i, required String nombre, required String sub, required IconData icon}) {
+      final activo = sel == i;
+      return InkWell(
+        onTap: () => setState(() => sel = i),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          decoration: BoxDecoration(
+            color: activo ? C.cobre.withValues(alpha: .16) : Colors.transparent,
+            border: Border(left: BorderSide(color: activo ? C.cobre : C.crema.withValues(alpha: .12), width: 2)),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 19, color: activo ? C.cobre : C.cremaSuave.withValues(alpha: .7)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      nombre,
+                      style: T.cuerpo(14, color: C.crema, w: activo ? FontWeight.w600 : FontWeight.w500, height: 1.3),
+                    ),
+                    Text(sub, style: T.cuerpo(12, color: C.cremaSuave.withValues(alpha: .75), height: 1.35)),
+                  ],
+                ),
+              ),
+              if (activo) const Icon(Icons.chevron_right_rounded, size: 18, color: C.cobre),
+            ],
+          ),
+        ),
+      );
+    }
+
+    const iconos = [
+      Icons.park_outlined,
+      Icons.account_balance_outlined,
+      Icons.description_outlined,
+      Icons.badge_outlined,
+      Icons.payments_outlined,
+    ];
+
     final info = Container(
-      width: esc ? 380 : double.infinity,
-      decoration: BoxDecoration(
-        color: C.cafe,
-        borderRadius: BorderRadius.circular(4),
-        boxShadow: [BoxShadow(color: C.cafe.withValues(alpha: .35), blurRadius: 40, offset: const Offset(0, 18))],
-      ),
-      clipBehavior: Clip.antiAlias,
+      width: esc ? 400 : double.infinity,
+      color: C.cafe,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(30, 30, 30, 26),
+            padding: EdgeInsets.fromLTRB(m ? 24 : 30, m ? 26 : 30, m ? 24 : 30, 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Marca.logo(claro: true, alto: 48),
-                const SizedBox(height: 26),
+                Marca.logo(claro: true, alto: 46),
+                const SizedBox(height: 22),
                 Text(Config.direccion, style: T.titulo(19, color: C.crema)),
                 Text(Config.ciudad, style: T.cuerpo(14.5, color: C.cremaSuave)),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 const EstadoAtencion(sobreOscuro: true),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
@@ -1725,6 +1914,21 @@ class _SeccionMapaState extends State<SeccionMapa> {
               ],
             ),
           ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(m ? 24 : 30, 8, m ? 24 : 30, 10),
+            child: Text('PUNTOS DE INTERÉS', style: T.etiqueta(color: C.cobre, size: 10.5)),
+          ),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: m ? 10 : 16),
+            child: Column(
+              children: [
+                lugar(i: null, nombre: 'La notaría', sub: '${Config.direccion}, Sicuani', icon: Icons.location_on_outlined),
+                for (var i = 0; i < Config.lugaresCercanos.length; i++)
+                  lugar(i: i, nombre: Config.lugaresCercanos[i].$1, sub: Config.lugaresCercanos[i].$2, icon: iconos[i % iconos.length]),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
           const Greca(alto: 10, opacidad: .7, completa: true),
         ],
       ),
@@ -1741,22 +1945,23 @@ class _SeccionMapaState extends State<SeccionMapa> {
             const EncabezadoSeccion(
               etiqueta: 'Ubicación',
               titulo: 'Encuéntrenos en Sicuani',
-              subtitulo: 'Arrastre el mapa o use los botones para acercarse. Con "Cómo llegar" se abre la ruta en su celular.',
+              subtitulo: 'Vea la notaría y los lugares que suelen necesitarse para un trámite: municipalidad, SUNARP, RENIEC y banco.',
             ),
             const SizedBox(height: 52),
             if (esc)
-              SizedBox(
-                height: 580,
-                child: Stack(
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Positioned.fill(child: mapaWidget),
-                    Positioned(left: 32, bottom: 32, child: info),
+                    info,
+                    Expanded(
+                      child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 600), child: mapaWidget),
+                    ),
                   ],
                 ),
               )
             else ...[
-              SizedBox(height: m ? 400 : 480, child: mapaWidget),
-              const SizedBox(height: 16),
+              SizedBox(height: m ? 380 : 460, child: mapaWidget),
               info,
             ],
           ],
@@ -1764,129 +1969,6 @@ class _SeccionMapaState extends State<SeccionMapa> {
       ),
     );
   }
-}
-
-class _BotonMapa extends StatelessWidget {
-  const _BotonMapa({required this.icon, required this.tip, required this.onTap});
-  final IconData icon;
-  final String tip;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: tip,
-    child: InkWell(
-      onTap: onTap,
-      child: SizedBox(width: 44, height: 44, child: Icon(icon, color: C.cafe, size: 20)),
-    ),
-  );
-}
-
-/// Pin de la notaría: gota café con el isotipo, etiqueta y onda animada.
-class PinNotaria extends StatefulWidget {
-  const PinNotaria({super.key});
-  @override
-  State<PinNotaria> createState() => _PinNotariaState();
-}
-
-class _PinNotariaState extends State<PinNotaria> with SingleTickerProviderStateMixin {
-  late final AnimationController a = AnimationController(vsync: this, duration: const Duration(milliseconds: 2000))..repeat();
-  @override
-  void dispose() {
-    a.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: a,
-      builder: (_, _) {
-        final salto = math.sin(a.value * math.pi * 2).abs() * 5;
-        return Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              decoration: BoxDecoration(
-                color: C.papel,
-                borderRadius: BorderRadius.circular(2),
-                border: Border.all(color: C.linea),
-                boxShadow: [BoxShadow(color: C.cafe.withValues(alpha: .25), blurRadius: 12, offset: const Offset(0, 4))],
-              ),
-              child: Text(
-                'Notaría Jonathan Olivera Dolmos',
-                style: T.cuerpo(12.5, color: C.cafe, w: FontWeight.w600, height: 1.2),
-              ),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              width: 90,
-              height: 84,
-              child: Stack(
-                alignment: Alignment.bottomCenter,
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    bottom: -8 - 6 * a.value,
-                    child: Opacity(
-                      opacity: (1 - a.value) * .8,
-                      child: Container(
-                        width: 18 + 50 * a.value,
-                        height: (18 + 50 * a.value) * .38,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.all(Radius.elliptical(30 + 50 * a.value, 10 + 18 * a.value)),
-                          border: Border.all(color: C.cobre, width: 2),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: salto,
-                    child: SizedBox(
-                      width: 56,
-                      height: 72,
-                      child: CustomPaint(
-                        painter: _GotaPainter(),
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 10, bottom: 26),
-                          child: Center(child: Marca.isotipo(alto: 32, color: C.crema)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _GotaPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size s) {
-    final r = s.width / 2;
-    final path = Path()
-      ..moveTo(s.width / 2, s.height)
-      ..cubicTo(s.width * .38, s.height * .82, 0, s.height * .62, 0, r)
-      ..arcToPoint(Offset(s.width, r), radius: Radius.circular(r))
-      ..cubicTo(s.width, s.height * .62, s.width * .62, s.height * .82, s.width / 2, s.height)
-      ..close();
-    canvas.drawShadow(path, Colors.black, 6, false);
-    canvas.drawPath(path, Paint()..color = C.cafe);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = C.cobre
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 // ═════════════════════════════ PIE (como el membrete) ═════════════════════════════

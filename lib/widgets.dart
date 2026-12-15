@@ -21,22 +21,25 @@ class WaIcon extends StatelessWidget {
 /// Recursos vectoriales de la marca (extraídos de la tarjeta de presentación).
 class Marca {
   static Widget logo({bool claro = false, double alto = 52}) => SvgPicture.asset(
-        claro ? 'assets/svg/logo_claro.svg' : 'assets/svg/logo_oscuro.svg',
-        height: alto,
-        semanticsLabel: 'Notaría Jonathan Olivera Dolmos',
-      );
+    claro ? 'assets/svg/logo_claro.svg' : 'assets/svg/logo_oscuro.svg',
+    height: alto,
+    semanticsLabel: 'Notaría Jonathan Olivera Dolmos',
+  );
 
   static Widget isotipo({double alto = 48, Color? color}) => SvgPicture.asset(
-        'assets/svg/isotipo.svg',
-        height: alto,
-        colorFilter: color == null ? null : ColorFilter.mode(color, BlendMode.srcIn),
-      );
+    'assets/svg/isotipo.svg',
+    height: alto,
+    colorFilter: color == null ? null : ColorFilter.mode(color, BlendMode.srcIn),
+  );
 
   static Widget sello({double alto = 320, bool crema = false, double opacidad = 1}) => Opacity(
-        opacity: opacidad,
-        child: Image.asset(crema ? 'assets/img/sello_crema.png' : 'assets/img/sello_cobre.png',
-            height: alto, filterQuality: FilterQuality.high),
-      );
+    opacity: opacidad,
+    child: Image.asset(
+      crema ? 'assets/img/sello_crema.png' : 'assets/img/sello_cobre.png',
+      height: alto,
+      filterQuality: FilterQuality.high,
+    ),
+  );
 }
 
 /// Franja de greca andina (patrón oficial de la marca).
@@ -58,29 +61,43 @@ class Greca extends StatelessWidget {
     final tile = alto * _proporcion;
     if (ancho != null) {
       final n = math.max(1, (ancho! / tile).round());
-      return Opacity(opacity: opacidad, child: SizedBox(height: alto, width: n * tile, child: Row(children: [for (var i = 0; i < n; i++) _pieza(tile)])));
+      return Opacity(
+        opacity: opacidad,
+        child: SizedBox(
+          height: alto,
+          width: n * tile,
+          child: Row(children: [for (var i = 0; i < n; i++) _pieza(tile)]),
+        ),
+      );
     }
     return Opacity(
       opacity: opacidad,
       child: SizedBox(
         height: alto,
         width: double.infinity,
-        child: LayoutBuilder(builder: (context, c) {
-          if (completa) {
-            final n = math.max(1, (c.maxWidth / tile).floor());
-            return Center(child: Row(mainAxisSize: MainAxisSize.min, children: [for (var i = 0; i < n; i++) _pieza(tile)]));
-          }
-          final n = (c.maxWidth / tile).ceil() + 1;
-          final sobra = (n * tile - c.maxWidth) / 2;
-          return ClipRect(
-            child: OverflowBox(
-              alignment: Alignment.centerLeft,
-              maxWidth: n * tile,
-              minWidth: n * tile,
-              child: Transform.translate(offset: Offset(-sobra, 0), child: Row(children: [for (var i = 0; i < n; i++) _pieza(tile)])),
-            ),
-          );
-        }),
+        child: LayoutBuilder(
+          builder: (context, c) {
+            if (completa) {
+              final n = math.max(1, (c.maxWidth / tile).floor());
+              return Center(
+                child: Row(mainAxisSize: MainAxisSize.min, children: [for (var i = 0; i < n; i++) _pieza(tile)]),
+              );
+            }
+            final n = (c.maxWidth / tile).ceil() + 1;
+            final sobra = (n * tile - c.maxWidth) / 2;
+            return ClipRect(
+              child: OverflowBox(
+                alignment: Alignment.centerLeft,
+                maxWidth: n * tile,
+                minWidth: n * tile,
+                child: Transform.translate(
+                  offset: Offset(-sobra, 0),
+                  child: Row(children: [for (var i = 0; i < n; i++) _pieza(tile)]),
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -97,7 +114,10 @@ class Contenedor extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
-        child: Padding(padding: EdgeInsets.symmetric(horizontal: w < 600 ? 22 : 40), child: child),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: w < 600 ? 22 : 40),
+          child: child,
+        ),
       ),
     );
   }
@@ -124,27 +144,50 @@ class EncabezadoSeccion extends StatelessWidget {
     final w = MediaQuery.sizeOf(context).width;
     final align = centrado ? CrossAxisAlignment.center : CrossAxisAlignment.start;
     final ta = centrado ? TextAlign.center : TextAlign.start;
-    return Column(crossAxisAlignment: align, children: [
-      Text(etiqueta.toUpperCase(), style: T.etiqueta(color: claro ? C.cobre : C.cobreTexto), textAlign: ta),
-      const SizedBox(height: 16),
-      Text(titulo, textAlign: ta, style: T.display(w < 600 ? 32 : 46, color: claro ? C.crema : C.cafe)),
-      const SizedBox(height: 22),
-      const Greca(alto: 9, ancho: 74),
-      if (subtitulo != null) ...[
-        const SizedBox(height: 20),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620),
-          child: Text(subtitulo!, textAlign: ta, style: T.cuerpo(16.5, color: claro ? C.cremaSuave : C.cafeTexto)),
+    return Column(
+      crossAxisAlignment: align,
+      children: [
+        Text(
+          etiqueta.toUpperCase(),
+          style: T.etiqueta(color: claro ? C.cobre : C.cobreTexto),
+          textAlign: ta,
         ),
+        const SizedBox(height: 16),
+        Text(
+          titulo,
+          textAlign: ta,
+          style: T.display(w < 600 ? 32 : 46, color: claro ? C.crema : C.cafe),
+        ),
+        const SizedBox(height: 22),
+        const Greca(alto: 9, ancho: 74),
+        if (subtitulo != null) ...[
+          const SizedBox(height: 20),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: Text(
+              subtitulo!,
+              textAlign: ta,
+              style: T.cuerpo(16.5, color: claro ? C.cremaSuave : C.cafeTexto),
+            ),
+          ),
+        ],
       ],
-    ]);
+    );
   }
 }
 
 enum EstiloBoton { whatsapp, cafe, cobre, bordeClaro, bordeOscuro, crema }
 
 class Boton extends StatefulWidget {
-  const Boton({super.key, required this.texto, required this.onTap, this.estilo = EstiloBoton.whatsapp, this.icon, this.compacto = false, this.wa = false});
+  const Boton({
+    super.key,
+    required this.texto,
+    required this.onTap,
+    this.estilo = EstiloBoton.whatsapp,
+    this.icon,
+    this.compacto = false,
+    this.wa = false,
+  });
   final bool wa;
   final String texto;
   final VoidCallback onTap;
@@ -170,8 +213,8 @@ class _BotonState extends State<Boton> {
     final Widget? icono = widget.estilo == EstiloBoton.whatsapp || widget.wa
         ? WaIcon(size: widget.compacto ? 17 : 19, color: fg)
         : widget.icon != null
-            ? Icon(widget.icon, size: 18, color: fg)
-            : null;
+        ? Icon(widget.icon, size: 18, color: fg)
+        : null;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => hover = true),
@@ -188,13 +231,18 @@ class _BotonState extends State<Boton> {
               borderRadius: BorderRadius.circular(3),
               border: Border.all(color: borde, width: 1.2),
             ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (icono != null) ...[icono, const SizedBox(width: 10)],
-              Flexible(
-                child: Text(widget.texto,
-                    style: T.cuerpo(widget.compacto ? 14 : 15, color: fg, w: FontWeight.w600, height: 1.2).copyWith(letterSpacing: .3)),
-              ),
-            ]),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icono != null) ...[icono, const SizedBox(width: 10)],
+                Flexible(
+                  child: Text(
+                    widget.texto,
+                    style: T.cuerpo(widget.compacto ? 14 : 15, color: fg, w: FontWeight.w600, height: 1.2).copyWith(letterSpacing: .3),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -232,22 +280,28 @@ class _TarjetaHoverState extends State<TarjetaHover> {
             borderRadius: BorderRadius.circular(4),
             border: Border.all(color: hover ? C.cobre.withValues(alpha: .6) : C.linea),
             boxShadow: [
-              BoxShadow(color: C.cafe.withValues(alpha: hover ? .10 : 0), blurRadius: 30, offset: const Offset(0, 14)),
+              BoxShadow(
+                color: C.cafe.withValues(alpha: hover ? .10 : 0),
+                blurRadius: 30,
+                offset: const Offset(0, 14),
+              ),
             ],
           ),
-          child: Stack(children: [
-            Padding(padding: widget.padding, child: widget.child),
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 240),
-                height: 2,
-                color: hover ? C.cobre : Colors.transparent,
+          child: Stack(
+            children: [
+              Padding(padding: widget.padding, child: widget.child),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 240),
+                  height: 2,
+                  color: hover ? C.cobre : Colors.transparent,
+                ),
               ),
-            ),
-          ]),
+            ],
+          ),
         ),
       ),
     );
@@ -264,12 +318,16 @@ class Circulo extends StatelessWidget {
   final Color fondo;
   @override
   Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: fondo, border: Border.all(color: color.withValues(alpha: .7))),
-        alignment: Alignment.center,
-        child: child ?? Icon(icon, color: color, size: size * .42, weight: 300),
-      );
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: fondo,
+      border: Border.all(color: color.withValues(alpha: .7)),
+    ),
+    alignment: Alignment.center,
+    child: child ?? Icon(icon, color: color, size: size * .42, weight: 300),
+  );
 }
 
 /// Insignia "Abierto ahora / Cerrado ahora".
@@ -279,12 +337,20 @@ class EstadoAtencion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final abierto = Horario.abierto;
-    final color = abierto ? (sobreOscuro ? const Color(0xFF9CCB91) : C.verdeOsc) : (sobreOscuro ? const Color(0xFFE8A598) : const Color(0xFFA2402E));
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      _Punto(color: color, latir: abierto),
-      const SizedBox(width: 8),
-      Text(abierto ? 'Abierto ahora' : 'Cerrado ahora', style: T.cuerpo(13.5, color: color, w: FontWeight.w600, height: 1.3)),
-    ]);
+    final color = abierto
+        ? (sobreOscuro ? const Color(0xFF9CCB91) : C.verdeOsc)
+        : (sobreOscuro ? const Color(0xFFE8A598) : const Color(0xFFA2402E));
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _Punto(color: color, latir: abierto),
+        const SizedBox(width: 8),
+        Text(
+          abierto ? 'Abierto ahora' : 'Cerrado ahora',
+          style: T.cuerpo(13.5, color: color, w: FontWeight.w600, height: 1.3),
+        ),
+      ],
+    );
   }
 }
 
@@ -312,17 +378,22 @@ class _PuntoState extends State<_Punto> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: a,
-        builder: (_, _) => Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(
-            color: widget.color,
-            shape: BoxShape.circle,
-            boxShadow: [BoxShadow(color: widget.color.withValues(alpha: .5 * (1 - a.value)), spreadRadius: 6 * a.value)],
+    animation: a,
+    builder: (_, _) => Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(
+        color: widget.color,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: widget.color.withValues(alpha: .5 * (1 - a.value)),
+            spreadRadius: 6 * a.value,
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 }
 
 /// Grilla responsiva simple: reparte hijos en columnas de igual ancho.
@@ -334,15 +405,17 @@ class Grilla extends StatelessWidget {
   final int maxCols;
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, c) {
-      final cols = ((c.maxWidth + espacio) / (minAncho + espacio)).floor().clamp(1, maxCols);
-      final ancho = (c.maxWidth - espacio * (cols - 1)) / cols;
-      return Wrap(
-        spacing: espacio,
-        runSpacing: espacio,
-        children: [for (final ch in children) SizedBox(width: ancho, child: ch)],
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, c) {
+        final cols = ((c.maxWidth + espacio) / (minAncho + espacio)).floor().clamp(1, maxCols);
+        final ancho = (c.maxWidth - espacio * (cols - 1)) / cols;
+        return Wrap(
+          spacing: espacio,
+          runSpacing: espacio,
+          children: [for (final ch in children) SizedBox(width: ancho, child: ch)],
+        );
+      },
+    );
   }
 }
 
@@ -353,10 +426,13 @@ class Aparecer extends StatelessWidget {
   final int retraso;
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: Duration(milliseconds: 900 + retraso),
-        curve: Interval(retraso / (900 + retraso), 1, curve: Curves.easeOutCubic),
-        builder: (_, v, ch) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 28 * (1 - v)), child: ch)),
-        child: child,
-      );
+    tween: Tween(begin: 0, end: 1),
+    duration: Duration(milliseconds: 900 + retraso),
+    curve: Interval(retraso / (900 + retraso), 1, curve: Curves.easeOutCubic),
+    builder: (_, v, ch) => Opacity(
+      opacity: v,
+      child: Transform.translate(offset: Offset(0, 28 * (1 - v)), child: ch),
+    ),
+    child: child,
+  );
 }

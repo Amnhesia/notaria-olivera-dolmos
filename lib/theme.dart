@@ -20,15 +20,31 @@ class C {
 
 /// Tipografía de la marca: Epilogue (brandboard).
 class T {
-  static TextStyle display(double size, {Color color = C.cafe, FontWeight w = FontWeight.w300, bool italic = false, double height = 1.08}) =>
-      GoogleFonts.epilogue(
-          fontSize: size, color: color, fontWeight: w, height: height, letterSpacing: -size * .02, fontStyle: italic ? FontStyle.italic : null);
+  static TextStyle display(
+    double size, {
+    Color color = C.cafe,
+    FontWeight w = FontWeight.w300,
+    bool italic = false,
+    double height = 1.08,
+  }) => GoogleFonts.epilogue(
+    fontSize: size,
+    color: color,
+    fontWeight: w,
+    height: height,
+    letterSpacing: -size * .02,
+    fontStyle: italic ? FontStyle.italic : null,
+  );
 
   static TextStyle titulo(double size, {Color color = C.cafe, FontWeight w = FontWeight.w500}) =>
       GoogleFonts.epilogue(fontSize: size, color: color, fontWeight: w, height: 1.2, letterSpacing: -size * .01);
 
-  static TextStyle cuerpo(double size, {Color color = C.cafeTexto, FontWeight w = FontWeight.w400, double height = 1.65, bool italic = false}) =>
-      GoogleFonts.epilogue(fontSize: size, color: color, fontWeight: w, height: height, fontStyle: italic ? FontStyle.italic : null);
+  static TextStyle cuerpo(
+    double size, {
+    Color color = C.cafeTexto,
+    FontWeight w = FontWeight.w400,
+    double height = 1.65,
+    bool italic = false,
+  }) => GoogleFonts.epilogue(fontSize: size, color: color, fontWeight: w, height: height, fontStyle: italic ? FontStyle.italic : null);
 
   static TextStyle etiqueta({Color color = C.cobreTexto, double size = 12}) =>
       GoogleFonts.epilogue(fontSize: size, color: color, letterSpacing: size * .28, fontWeight: FontWeight.w600, height: 1.3);

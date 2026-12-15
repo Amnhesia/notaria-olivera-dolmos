@@ -11,11 +11,11 @@ class NotariaApp extends StatelessWidget {
   const NotariaApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Notaría Jonathan Olivera Dolmos | Sicuani - Cusco',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(),
-        home: const Inicio(),
-      );
+    title: 'Notaría Jonathan Olivera Dolmos | Sicuani - Cusco',
+    debugShowCheckedModeBanner: false,
+    theme: buildTheme(),
+    home: const Inicio(),
+  );
 }
 
 class Inicio extends StatefulWidget {
@@ -74,23 +74,27 @@ class _InicioState extends State<Inicio> {
       floatingActionButton: const _WhatsAppFlotante(),
       body: SingleChildScrollView(
         controller: scroll,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Portada(
-            key: claves[0],
-            onVerTramites: () => ir(1),
-            onBuscar: (q) {
-              busqueda.value = q;
-              ir(1);
-            },
-          ),
-          SeccionTramites(key: claves[1], busqueda: busqueda),
-          Nosotros(key: claves[2]),
-          SeccionHorario(key: claves[3]),
-          Preguntas(key: claves[4]),
-          const LlamadoFinal(),
-          SeccionMapa(key: claves[5]),
-          Pie(ir: ir),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Portada(
+              key: claves[0],
+              onVerTramites: () => ir(1),
+              onBuscar: (q) {
+                busqueda.value = q;
+                ir(1);
+              },
+            ),
+            SeccionTramites(key: claves[1], busqueda: busqueda),
+            const Entidades(),
+            Nosotros(key: claves[2]),
+            SeccionHorario(key: claves[3]),
+            Preguntas(key: claves[4]),
+            const LlamadoFinal(),
+            SeccionMapa(key: claves[5]),
+            Pie(ir: ir),
+          ],
+        ),
       ),
     );
   }
@@ -120,23 +124,28 @@ class _Barra extends StatelessWidget {
           maxWidth: 1280,
           child: SizedBox(
             height: 87,
-            child: Row(children: [
-              MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(onTap: () => ir(0), child: Marca.logo(claro: true, alto: m ? 46 : 58)),
-              ),
-              const Spacer(),
-              if (escritorio) ...[
-                for (var i = 0; i < menu.length; i++) _EnlaceNav(texto: menu[i], onTap: () => ir(i)),
-                const SizedBox(width: 18),
-                Boton(texto: 'Escríbanos', compacto: true, onTap: () => abrir(whatsappUri(Config.mensajeGeneral))),
-              ] else
-                IconButton(
-                  tooltip: 'Menú',
-                  onPressed: abrirMenu,
-                  icon: const Icon(Icons.menu_rounded, size: 28, color: C.crema),
+            child: Row(
+              children: [
+                MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTap: () => ir(0),
+                    child: Marca.logo(claro: true, alto: m ? 46 : 58),
+                  ),
                 ),
-            ]),
+                const Spacer(),
+                if (escritorio) ...[
+                  for (var i = 0; i < menu.length; i++) _EnlaceNav(texto: menu[i], onTap: () => ir(i)),
+                  const SizedBox(width: 18),
+                  Boton(texto: 'Escríbanos', compacto: true, onTap: () => abrir(whatsappUri(Config.mensajeGeneral))),
+                ] else
+                  IconButton(
+                    tooltip: 'Menú',
+                    onPressed: abrirMenu,
+                    icon: const Icon(Icons.menu_rounded, size: 28, color: C.crema),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -156,21 +165,27 @@ class _EnlaceNavState extends State<_EnlaceNav> {
   bool h = false;
   @override
   Widget build(BuildContext context) => MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => h = true),
-        onExit: (_) => setState(() => h = false),
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(widget.texto, style: T.cuerpo(14.5, color: h ? C.cobre : C.crema, w: FontWeight.w400, height: 1.2)),
-              const SizedBox(height: 6),
-              AnimatedContainer(duration: const Duration(milliseconds: 200), height: 1, width: h ? 22 : 0, color: C.cobre),
-            ]),
-          ),
+    cursor: SystemMouseCursors.click,
+    onEnter: (_) => setState(() => h = true),
+    onExit: (_) => setState(() => h = false),
+    child: GestureDetector(
+      onTap: widget.onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              widget.texto,
+              style: T.cuerpo(14.5, color: h ? C.cobre : C.crema, w: FontWeight.w400, height: 1.2),
+            ),
+            const SizedBox(height: 6),
+            AnimatedContainer(duration: const Duration(milliseconds: 200), height: 1, width: h ? 22 : 0, color: C.cobre),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _MenuMovil extends StatelessWidget {
@@ -179,41 +194,59 @@ class _MenuMovil extends StatelessWidget {
   final void Function(int) ir;
   @override
   Widget build(BuildContext context) => Drawer(
-        backgroundColor: C.cafe,
-        shape: const RoundedRectangleBorder(),
-        child: SafeArea(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(28, 28, 28, 0),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    backgroundColor: C.cafe,
+    shape: const RoundedRectangleBorder(),
+    child: SafeArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(28, 28, 28, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Marca.logo(claro: true, alto: 46),
                 const SizedBox(height: 18),
                 Text(Config.lema, style: T.cuerpo(15, color: C.cremaSuave, italic: true)),
                 const SizedBox(height: 24),
-              ]),
+              ],
             ),
-            for (var i = 0; i < menu.length; i++)
-              InkWell(
-                onTap: () => ir(i),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
-                  decoration: BoxDecoration(border: Border(top: BorderSide(color: C.crema.withValues(alpha: .1)))),
-                  child: Row(children: [
-                    Text('0${i + 1}', style: T.cuerpo(12, color: C.cobre, w: FontWeight.w600)),
+          ),
+          for (var i = 0; i < menu.length; i++)
+            InkWell(
+              onTap: () => ir(i),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: C.crema.withValues(alpha: .1))),
+                ),
+                child: Row(
+                  children: [
+                    Text(
+                      '0${i + 1}',
+                      style: T.cuerpo(12, color: C.cobre, w: FontWeight.w600),
+                    ),
                     const SizedBox(width: 16),
-                    Expanded(child: Text(menu[i], style: T.titulo(19, color: C.crema, w: FontWeight.w400))),
-                  ]),
+                    Expanded(
+                      child: Text(
+                        menu[i],
+                        style: T.titulo(19, color: C.crema, w: FontWeight.w400),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            const Spacer(),
-            Padding(
-              padding: const EdgeInsets.all(28),
-              child: Boton(texto: 'Escribir por WhatsApp', onTap: () => abrir(whatsappUri(Config.mensajeGeneral))),
             ),
-            const Greca(alto: 12, opacidad: .7),
-          ]),
-        ),
-      );
+          const Spacer(),
+          Padding(
+            padding: const EdgeInsets.all(28),
+            child: Boton(texto: 'Escribir por WhatsApp', onTap: () => abrir(whatsappUri(Config.mensajeGeneral))),
+          ),
+          const Greca(alto: 12, opacidad: .7),
+        ],
+      ),
+    ),
+  );
 }
 
 class _WhatsAppFlotante extends StatefulWidget {
@@ -243,45 +276,54 @@ class _WhatsAppFlotanteState extends State<_WhatsAppFlotante> with SingleTickerP
         child: Semantics(
           button: true,
           label: 'Escríbanos por WhatsApp',
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (burbuja)
-              AnimatedOpacity(
-                duration: const Duration(milliseconds: 200),
-                opacity: hover ? 1 : .0,
-                child: Container(
-                  margin: const EdgeInsets.only(right: 12),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: C.cafe,
-                    borderRadius: BorderRadius.circular(3),
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .2), blurRadius: 16, offset: const Offset(0, 6))],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (burbuja)
+                AnimatedOpacity(
+                  duration: const Duration(milliseconds: 200),
+                  opacity: hover ? 1 : .0,
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: C.cafe,
+                      borderRadius: BorderRadius.circular(3),
+                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .2), blurRadius: 16, offset: const Offset(0, 6))],
+                    ),
+                    child: Text(
+                      '¿Consultas? Escríbanos',
+                      style: T.cuerpo(14, color: C.crema, w: FontWeight.w500, height: 1.2),
+                    ),
                   ),
-                  child: Text('¿Consultas? Escríbanos', style: T.cuerpo(14, color: C.crema, w: FontWeight.w500, height: 1.2)),
                 ),
+              AnimatedBuilder(
+                animation: a,
+                builder: (_, child) {
+                  final t = (a.value / .6).clamp(0.0, 1.0);
+                  return Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: hover ? C.verdeOsc : C.verde,
+                      border: Border.all(color: C.crema.withValues(alpha: .9), width: 2),
+                      boxShadow: [
+                        BoxShadow(
+                          color: C.verde.withValues(alpha: .45 * (1 - t)),
+                          spreadRadius: 14 * t,
+                        ),
+                        BoxShadow(color: Colors.black.withValues(alpha: .25), blurRadius: 18, offset: const Offset(0, 8)),
+                      ],
+                    ),
+                    alignment: Alignment.center,
+                    child: child,
+                  );
+                },
+                child: const WaIcon(size: 30),
               ),
-            AnimatedBuilder(
-              animation: a,
-              builder: (_, child) {
-                final t = (a.value / .6).clamp(0.0, 1.0);
-                return Container(
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: hover ? C.verdeOsc : C.verde,
-                    border: Border.all(color: C.crema.withValues(alpha: .9), width: 2),
-                    boxShadow: [
-                      BoxShadow(color: C.verde.withValues(alpha: .45 * (1 - t)), spreadRadius: 14 * t),
-                      BoxShadow(color: Colors.black.withValues(alpha: .25), blurRadius: 18, offset: const Offset(0, 8)),
-                    ],
-                  ),
-                  alignment: Alignment.center,
-                  child: child,
-                );
-              },
-              child: const WaIcon(size: 30),
-            ),
-          ]),
+            ],
+          ),
         ),
       ),
     );
