@@ -83,7 +83,6 @@ class _InicioState extends State<Inicio> {
               ir(1);
             },
           ),
-          const Pasos(),
           SeccionTramites(key: claves[1], busqueda: busqueda),
           Nosotros(key: claves[2]),
           SeccionHorario(key: claves[3]),

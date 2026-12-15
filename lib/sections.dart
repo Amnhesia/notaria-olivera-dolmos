@@ -23,23 +23,32 @@ class Portada extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = esMovil(context);
     final alto = MediaQuery.sizeOf(context).height;
+    final amplio = MediaQuery.sizeOf(context).width >= 1280;
     return Container(
       color: C.cafe,
       constraints: BoxConstraints(minHeight: m ? 0 : math.max(720, alto - 80)),
       child: Stack(children: [
+        // Fondo propio con los colores de la marca: café, trama de grecas y brillo cobre.
         Positioned.fill(
-          child: Image.asset('assets/img/andes.jpg', fit: BoxFit.cover, alignment: const Alignment(.35, 0), filterQuality: FilterQuality.medium),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              image: DecorationImage(
+                image: const AssetImage('assets/img/trama.png'),
+                repeat: ImageRepeat.repeat,
+                scale: 2,
+                opacity: .035,
+                filterQuality: FilterQuality.medium,
+              ),
+            ),
+          ),
         ),
         Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: m
-                    ? [C.cafe.withValues(alpha: .93), C.cafe.withValues(alpha: .82)]
-                    : [C.cafe.withValues(alpha: .97), C.cafe.withValues(alpha: .86), C.cafe.withValues(alpha: .30)],
-                stops: m ? null : const [0, .45, 1],
+              gradient: RadialGradient(
+                center: m ? const Alignment(1.1, -.9) : const Alignment(.62, -.15),
+                radius: m ? 1.1 : .75,
+                colors: [C.cobre.withValues(alpha: .20), C.cobre.withValues(alpha: 0)],
               ),
             ),
           ),
@@ -50,28 +59,80 @@ class Portada extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [C.cafe.withValues(alpha: 0), C.cafe.withValues(alpha: .9)],
-                stops: const [.55, 1],
+                colors: [C.cafe.withValues(alpha: 0), const Color(0xFF2B231C).withValues(alpha: .85)],
+                stops: const [.5, 1],
               ),
             ),
           ),
         ),
+        const Positioned(left: 0, right: 0, top: 0, child: Greca(alto: 12, opacidad: .5)),
+        if (!amplio) Positioned.fill(child: _SelloPortada(movil: m)),
         Column(mainAxisSize: MainAxisSize.min, children: [
           Contenedor(
             child: Padding(
               padding: EdgeInsets.only(top: m ? 64 : 120, bottom: m ? 48 : 90),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 780),
-                  child: Aparecer(child: _TextoPortada(onBuscar: onBuscar, onVerTramites: onVerTramites)),
-                ),
-              ),
+              child: amplio
+                  ? Row(children: [
+                      Expanded(child: Aparecer(child: _TextoPortada(onBuscar: onBuscar, onVerTramites: onVerTramites))),
+                      const SizedBox(width: 40),
+                      const SizedBox(width: 400, child: Aparecer(retraso: 200, child: _SelloAnillos(tam: 290))),
+                    ])
+                  : Align(
+                      alignment: Alignment.centerLeft,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 780),
+                        child: Aparecer(child: _TextoPortada(onBuscar: onBuscar, onVerTramites: onVerTramites)),
+                      ),
+                    ),
             ),
           ),
           const Aparecer(retraso: 300, child: _FranjaDatos()),
         ]),
       ]),
+    );
+  }
+}
+
+/// Sello de la marca con anillos finos en cobre (portada, pantallas amplias).
+class _SelloAnillos extends StatelessWidget {
+  const _SelloAnillos({required this.tam});
+  final double tam;
+  @override
+  Widget build(BuildContext context) {
+    Widget anillo(double d, double a) => Container(
+          width: d,
+          height: d,
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: C.cobre.withValues(alpha: a))),
+        );
+    return SizedBox(
+      height: tam + 110,
+      child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+        anillo(tam + 104, .14),
+        anillo(tam + 50, .28),
+        Marca.sello(alto: tam),
+      ]),
+    );
+  }
+}
+
+/// Sello como marca de agua (tabletas y móviles).
+class _SelloPortada extends StatelessWidget {
+  const _SelloPortada({required this.movil});
+  final bool movil;
+  @override
+  Widget build(BuildContext context) {
+    if (movil) {
+      return IgnorePointer(
+        child: Align(alignment: const Alignment(1.6, -.92), child: Marca.sello(alto: 260, opacidad: .10)),
+      );
+    }
+    return IgnorePointer(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 120),
+        child: Contenedor(
+          child: Align(alignment: Alignment.centerRight, child: Marca.sello(alto: 340, opacidad: .16)),
+        ),
+      ),
     );
   }
 }
@@ -97,11 +158,13 @@ class _TextoPortadaState extends State<_TextoPortada> {
   @override
   Widget build(BuildContext context) {
     final m = esMovil(context);
+    final ancho = MediaQuery.sizeOf(context).width;
+    final tit = m ? 40.0 : (ancho >= 1280 ? 58.0 : 66.0);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('NOTARIO DE SICUANI  ·  CANCHIS  ·  CUSCO', style: T.etiqueta(color: C.cobre, size: m ? 11 : 12)),
       const SizedBox(height: 26),
-      Text('Tu tranquilidad,', style: T.display(m ? 40 : 66, color: C.crema)),
-      Text('nuestra responsabilidad', style: T.display(m ? 40 : 66, color: C.crema, italic: true, w: FontWeight.w200)),
+      Text('Tu tranquilidad,', style: T.display(tit, color: C.crema)),
+      Text('nuestra responsabilidad', style: T.display(tit, color: C.crema, italic: true, w: FontWeight.w200)),
       const SizedBox(height: 30),
       const Greca(alto: 10, ancho: 124),
       const SizedBox(height: 28),
@@ -222,52 +285,6 @@ class _DatoFranja extends StatelessWidget {
     ]);
     if (onTap == null) return contenido;
     return MouseRegion(cursor: SystemMouseCursors.click, child: GestureDetector(onTap: onTap, child: contenido));
-  }
-}
-
-// ═════════════════════════════ PASOS ═════════════════════════════
-class Pasos extends StatelessWidget {
-  const Pasos({super.key});
-  static const _pasos = [
-    ('Revise los requisitos', 'Busque su trámite en la lista y vea los documentos que necesita reunir.'),
-    ('Consúltenos por WhatsApp', 'Le indicamos el costo y revisamos sus documentos antes de que venga.'),
-    ('Venga a firmar', 'Acérquese a la notaría con sus documentos originales y su DNI vigente.'),
-  ];
-  @override
-  Widget build(BuildContext context) {
-    final esc = esEscritorio(context);
-    final pasos = [
-      for (var i = 0; i < _pasos.length; i++)
-        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('0${i + 1}', style: T.display(64, color: C.cobre, w: FontWeight.w200, height: 1)),
-          const SizedBox(height: 18),
-          Container(height: 1, color: C.linea),
-          const SizedBox(height: 20),
-          Text(_pasos[i].$1, style: T.titulo(21)),
-          const SizedBox(height: 8),
-          Text(_pasos[i].$2, style: T.cuerpo(15.5)),
-        ]),
-    ];
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: padSeccion(context)),
-      child: Contenedor(
-        child: Column(children: [
-          const EncabezadoSeccion(
-            etiqueta: 'Así de simple',
-            titulo: 'Su trámite en tres pasos',
-            subtitulo: 'Le orientamos desde el primer mensaje para que llegue a la notaría con todo listo, sin perder tiempo ni viajes.',
-          ),
-          const SizedBox(height: 64),
-          esc
-              ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  for (var i = 0; i < pasos.length; i++) ...[if (i > 0) const SizedBox(width: 56), Expanded(child: pasos[i])],
-                ])
-              : Column(children: [
-                  for (var i = 0; i < pasos.length; i++) ...[if (i > 0) const SizedBox(height: 44), pasos[i]],
-                ]),
-        ]),
-      ),
-    );
   }
 }
 
@@ -631,18 +648,19 @@ class _DialogoTramite extends StatelessWidget {
 class Nosotros extends StatelessWidget {
   const Nosotros({super.key});
 
-  static const _simbolo = [
-    ('El sol naciente', 'Un nuevo comienzo: una nueva generación de confianza notarial.'),
-    ('El valle de Vilcanota', 'Protector espiritual y equilibrio de la vida para la comunidad de Sicuani.'),
-    ('La arquitectura de Sicuani', 'Su artesanía y su comunidad, llena de vida y tradición.'),
-    ('Una ventana', 'Hacia la tranquilidad legal: clara, accesible, un espacio que protege y asesora.'),
-  ];
-
-  static const _valores = [
-    (C.cobre, 'Regional y social'),
-    (C.cafe, 'Ordenada y moderna'),
-    (C.verde, 'Tranquilidad legal'),
-    (C.crema, 'Humana y cercana'),
+  static const _servicios = [
+    (Icons.verified_outlined, 'Fe pública',
+        'El notario da fe de la identidad de quienes firman, de su voluntad y de la legalidad de cada acto que autoriza.'),
+    (Icons.account_balance_outlined, 'Listo para Registros Públicos',
+        'Preparamos escrituras y partes notariales en el formato que exige SUNARP, para que su inscripción no se demore.'),
+    (Icons.fingerprint, 'Identidad verificada',
+        'Comprobamos la identidad de los otorgantes con consulta en línea a RENIEC, para prevenir suplantaciones y fraudes.'),
+    (Icons.forum_outlined, 'Orientación previa',
+        'Revise aquí los requisitos y envíenos sus documentos por WhatsApp antes de venir: le evitamos viajes innecesarios.'),
+    (Icons.lock_outline_rounded, 'Confidencialidad',
+        'Sus datos y documentos se tratan con reserva, bajo el secreto profesional que la ley impone al notario.'),
+    (Icons.inventory_2_outlined, 'Archivo y testimonios',
+        'Cada escritura queda guardada en el protocolo notarial. Puede pedir testimonios y copias certificadas cuando las necesite.'),
   ];
 
   @override
@@ -653,20 +671,20 @@ class Nosotros extends StatelessWidget {
     final historia = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const EncabezadoSeccion(
         etiqueta: 'Nosotros',
-        titulo: 'Una notaría que pertenece al territorio',
+        titulo: 'Fe pública y seguridad jurídica para Sicuani',
         centrado: false,
         claro: true,
       ),
       const SizedBox(height: 30),
       Text(
-        'La notaría nace con la plaza notarial de Sicuani, ganada a través de un concurso público de méritos, '
-        'con el propósito de brindar un servicio notarial formal, confiable, ordenado y cercano a la población.',
+        'Damos fe de los actos y contratos de personas, familias, empresas y organizaciones de Sicuani y de toda la '
+        'provincia de Canchis, con documentos formales y listos para inscribirse en los Registros Públicos.',
         style: T.cuerpo(17, color: C.crema, height: 1.75),
       ),
       const SizedBox(height: 16),
       Text(
-        'Somos una alternativa seria y moderna: rapidez, pero también seguridad jurídica, orientación clara y trato respetuoso, '
-        'para que cada transacción en nuestra provincia tenga la garantía que merece.',
+        'Le acompañamos desde la primera consulta: revisamos sus documentos, le explicamos cada paso y le informamos '
+        'el costo antes de empezar, con trato respetuoso y en un lenguaje claro.',
         style: T.cuerpo(16, color: C.cremaSuave, height: 1.75),
       ),
       const SizedBox(height: 30),
@@ -682,44 +700,32 @@ class Nosotros extends StatelessWidget {
       ]),
     ]);
 
-    final sello = Center(child: Marca.sello(alto: m ? 240 : 380));
+    final sello = Center(child: Marca.sello(alto: m ? 220 : 360));
 
-    final simbolo = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('EL SÍMBOLO', style: T.etiqueta(color: C.cobre)),
+    final servicios = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('LO QUE HACEMOS POR USTED', style: T.etiqueta(color: C.cobre)),
       const SizedBox(height: 10),
-      Text('Cuatro conceptos en un emblema andino', style: T.titulo(m ? 22 : 26, color: C.crema, w: FontWeight.w400)),
-      const SizedBox(height: 32),
-      Grilla(minAncho: 230, maxCols: 4, espacio: 0, children: [
-        for (var i = 0; i < _simbolo.length; i++)
+      Text('Un servicio notarial serio, claro y cercano', style: T.titulo(m ? 22 : 28, color: C.crema, w: FontWeight.w400)),
+      const SizedBox(height: 34),
+      Grilla(minAncho: 300, maxCols: 3, espacio: 0, children: [
+        for (final s in _servicios)
           Container(
-            padding: const EdgeInsets.fromLTRB(0, 22, 26, 22),
-            decoration: BoxDecoration(border: Border(top: BorderSide(color: C.crema.withValues(alpha: .18)))),
+            padding: EdgeInsets.fromLTRB(0, 26, m ? 0 : 34, 30),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: C.crema.withValues(alpha: .16)))),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('0${i + 1}', style: T.cuerpo(13, color: C.cobre, w: FontWeight.w600)),
-              const SizedBox(height: 10),
-              Text(_simbolo[i].$1, style: T.titulo(18, color: C.crema)),
-              const SizedBox(height: 6),
-              Text(_simbolo[i].$2, style: T.cuerpo(14.5, color: C.cremaSuave.withValues(alpha: .85), height: 1.6)),
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: C.cobre.withValues(alpha: .55))),
+                child: Icon(s.$1, color: C.cobre, size: 22),
+              ),
+              const SizedBox(height: 18),
+              Text(s.$2, style: T.titulo(18.5, color: C.crema)),
+              const SizedBox(height: 8),
+              Text(s.$3, style: T.cuerpo(14.5, color: C.cremaSuave.withValues(alpha: .88), height: 1.65)),
             ]),
           ),
       ]),
-    ]);
-
-    final valores = Wrap(spacing: 36, runSpacing: 18, children: [
-      for (final v in _valores)
-        Row(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            width: 22,
-            height: 22,
-            decoration: BoxDecoration(
-              color: v.$1,
-              borderRadius: BorderRadius.circular(2),
-              border: Border.all(color: v.$1 == C.cafe ? C.crema.withValues(alpha: .5) : v.$1),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text(v.$2, style: T.cuerpo(15, color: C.crema, w: FontWeight.w500)),
-        ]),
     ]);
 
     return Container(
@@ -737,10 +743,8 @@ class Nosotros extends StatelessWidget {
                       Expanded(flex: 6, child: historia),
                     ])
                   : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [sello, const SizedBox(height: 48), historia]),
-              SizedBox(height: m ? 64 : 100),
-              simbolo,
-              const SizedBox(height: 48),
-              valores,
+              SizedBox(height: m ? 64 : 96),
+              servicios,
             ]),
           ),
         ),
