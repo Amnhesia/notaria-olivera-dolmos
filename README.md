@@ -1,7 +1,7 @@
-# Notaría Jhonatan Olivera Dolmos · Sitio web
+# Notaría Jonathan Olivera Dolmos · Sitio web
 
-Sitio web informativo en **Flutter Web** de la Notaría Jhonatan Olivera Dolmos
-(Jr. Bolognesi N° 136, Sicuani - Canchis - Cusco).
+Sitio web informativo en **Flutter Web** de la Notaría Jonathan Olivera Dolmos
+(Jirón Bolognesi 136, Sicuani - Canchis - Cusco).
 
 - Buscador de trámites y 22 trámites con sus requisitos, por categoría.
 - Botón "Consultar este trámite" que abre WhatsApp con el mensaje ya escrito.
@@ -16,7 +16,8 @@ Sitio web informativo en **Flutter Web** de la Notaría Jhonatan Olivera Dolmos
 |---|---|
 | Número de WhatsApp, dirección, ubicación del pin | `lib/config.dart` |
 | Trámites y requisitos | `lib/tramites.dart` |
-| Colores y tipografías | `lib/theme.dart` |
+| Colores (paleta del brandboard) y tipografía Epilogue | `lib/theme.dart` |
+| Logo, isotipo, greca y sello | `assets/svg/`, `assets/img/` |
 | Textos de cada sección | `lib/sections.dart` |
 
 Para mover el pin del mapa: en Google Maps haga clic derecho sobre el local,

@@ -1,5 +1,7 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:math' as math;
+
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'config.dart';
 import 'theme.dart';
@@ -12,13 +14,81 @@ class WaIcon extends StatelessWidget {
   final double size;
   final Color color;
   @override
-  Widget build(BuildContext context) => SvgPicture.string(_waSvg,
-      width: size, height: size, colorFilter: ColorFilter.mode(color, BlendMode.srcIn));
+  Widget build(BuildContext context) =>
+      SvgPicture.string(_waSvg, width: size, height: size, colorFilter: ColorFilter.mode(color, BlendMode.srcIn));
+}
+
+/// Recursos vectoriales de la marca (extraídos de la tarjeta de presentación).
+class Marca {
+  static Widget logo({bool claro = false, double alto = 52}) => SvgPicture.asset(
+        claro ? 'assets/svg/logo_claro.svg' : 'assets/svg/logo_oscuro.svg',
+        height: alto,
+        semanticsLabel: 'Notaría Jonathan Olivera Dolmos',
+      );
+
+  static Widget isotipo({double alto = 48, Color? color}) => SvgPicture.asset(
+        'assets/svg/isotipo.svg',
+        height: alto,
+        colorFilter: color == null ? null : ColorFilter.mode(color, BlendMode.srcIn),
+      );
+
+  static Widget sello({double alto = 320, bool crema = false, double opacidad = 1}) => Opacity(
+        opacity: opacidad,
+        child: Image.asset(crema ? 'assets/img/sello_crema.png' : 'assets/img/sello_cobre.png',
+            height: alto, filterQuality: FilterQuality.high),
+      );
+}
+
+/// Franja de greca andina (patrón oficial de la marca).
+/// Con [completa] solo dibuja piezas enteras, centradas (para ornamentos).
+class Greca extends StatelessWidget {
+  const Greca({super.key, this.alto = 18, this.color = C.cobre, this.opacidad = 1, this.ancho, this.completa = false});
+  final double alto;
+  final Color color;
+  final double opacidad;
+  final double? ancho;
+  final bool completa;
+  static const _proporcion = 32.5 / 7.855;
+
+  Widget _pieza(double tile) =>
+      SvgPicture.asset('assets/svg/greca.svg', width: tile, height: alto, colorFilter: ColorFilter.mode(color, BlendMode.srcIn));
+
+  @override
+  Widget build(BuildContext context) {
+    final tile = alto * _proporcion;
+    if (ancho != null) {
+      final n = math.max(1, (ancho! / tile).round());
+      return Opacity(opacity: opacidad, child: SizedBox(height: alto, width: n * tile, child: Row(children: [for (var i = 0; i < n; i++) _pieza(tile)])));
+    }
+    return Opacity(
+      opacity: opacidad,
+      child: SizedBox(
+        height: alto,
+        width: double.infinity,
+        child: LayoutBuilder(builder: (context, c) {
+          if (completa) {
+            final n = math.max(1, (c.maxWidth / tile).floor());
+            return Center(child: Row(mainAxisSize: MainAxisSize.min, children: [for (var i = 0; i < n; i++) _pieza(tile)]));
+          }
+          final n = (c.maxWidth / tile).ceil() + 1;
+          final sobra = (n * tile - c.maxWidth) / 2;
+          return ClipRect(
+            child: OverflowBox(
+              alignment: Alignment.centerLeft,
+              maxWidth: n * tile,
+              minWidth: n * tile,
+              child: Transform.translate(offset: Offset(-sobra, 0), child: Row(children: [for (var i = 0; i < n; i++) _pieza(tile)])),
+            ),
+          );
+        }),
+      ),
+    );
+  }
 }
 
 /// Contenido centrado con ancho máximo y márgenes laterales.
 class Contenedor extends StatelessWidget {
-  const Contenedor({super.key, required this.child, this.maxWidth = 1180});
+  const Contenedor({super.key, required this.child, this.maxWidth = 1200});
   final Widget child;
   final double maxWidth;
   @override
@@ -27,61 +97,13 @@ class Contenedor extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
-        child: Padding(padding: EdgeInsets.symmetric(horizontal: w < 600 ? 20 : 32), child: child),
+        child: Padding(padding: EdgeInsets.symmetric(horizontal: w < 600 ? 22 : 40), child: child),
       ),
     );
   }
 }
 
-/// Línea con rombo central, como en el afiche de la notaría.
-class Divisor extends StatelessWidget {
-  const Divisor({super.key, this.width = 320, this.color = C.cobre});
-  final double width;
-  final Color color;
-  @override
-  Widget build(BuildContext context) {
-    final linea = Expanded(child: Container(height: 1.5, color: color.withValues(alpha: .85)));
-    return SizedBox(
-      width: width,
-      child: Row(children: [
-        linea,
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Transform.rotate(
-            angle: .785398,
-            child: Container(width: 9, height: 9, decoration: BoxDecoration(border: Border.all(color: color, width: 1.5))),
-          ),
-        ),
-        linea,
-      ]),
-    );
-  }
-}
-
-/// Ícono dentro de un doble círculo cobre.
-class Circulo extends StatelessWidget {
-  const Circulo({super.key, this.icon, this.child, this.size = 62, this.fondo = C.blanco});
-  final IconData? icon;
-  final Widget? child;
-  final double size;
-  final Color fondo;
-  @override
-  Widget build(BuildContext context) => Container(
-        width: size + 12,
-        height: size + 12,
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: C.linea, width: 1.2)),
-        alignment: Alignment.center,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: fondo, border: Border.all(color: C.cobre, width: 1.6)),
-          alignment: Alignment.center,
-          child: child ?? Icon(icon, color: C.cobre, size: size * .46),
-        ),
-      );
-}
-
-/// Encabezado de sección: etiqueta, título, divisor y subtítulo.
+/// Encabezado de sección: etiqueta, título, ornamento de greca y subtítulo.
 class EncabezadoSeccion extends StatelessWidget {
   const EncabezadoSeccion({
     super.key,
@@ -103,28 +125,27 @@ class EncabezadoSeccion extends StatelessWidget {
     final align = centrado ? CrossAxisAlignment.center : CrossAxisAlignment.start;
     final ta = centrado ? TextAlign.center : TextAlign.start;
     return Column(crossAxisAlignment: align, children: [
-      Text(etiqueta.toUpperCase(), style: T.etiqueta(), textAlign: ta),
-      const SizedBox(height: 10),
-      Text(titulo.toUpperCase(),
-          textAlign: ta, style: T.titulo(w < 600 ? 30 : 44, color: claro ? Colors.white : C.oscuro)),
+      Text(etiqueta.toUpperCase(), style: T.etiqueta(color: claro ? C.cobre : C.cobreTexto), textAlign: ta),
       const SizedBox(height: 16),
-      const Divisor(width: 260),
+      Text(titulo, textAlign: ta, style: T.display(w < 600 ? 32 : 46, color: claro ? C.crema : C.cafe)),
+      const SizedBox(height: 22),
+      const Greca(alto: 9, ancho: 74),
       if (subtitulo != null) ...[
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Text(subtitulo!,
-              textAlign: ta, style: T.cuerpo(17, color: claro ? const Color(0xFFCDBBAD) : C.suave)),
+          constraints: const BoxConstraints(maxWidth: 620),
+          child: Text(subtitulo!, textAlign: ta, style: T.cuerpo(16.5, color: claro ? C.cremaSuave : C.cafeTexto)),
         ),
       ],
     ]);
   }
 }
 
-enum EstiloBoton { whatsapp, borde, cobre, blanco }
+enum EstiloBoton { whatsapp, cafe, cobre, bordeClaro, bordeOscuro, crema }
 
 class Boton extends StatefulWidget {
-  const Boton({super.key, required this.texto, required this.onTap, this.estilo = EstiloBoton.whatsapp, this.icon, this.compacto = false});
+  const Boton({super.key, required this.texto, required this.onTap, this.estilo = EstiloBoton.whatsapp, this.icon, this.compacto = false, this.wa = false});
+  final bool wa;
   final String texto;
   final VoidCallback onTap;
   final EstiloBoton estilo;
@@ -139,52 +160,51 @@ class _BotonState extends State<Boton> {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, borde) = switch (widget.estilo) {
-      EstiloBoton.whatsapp => (hover ? C.waOsc : C.wa, Colors.white, Colors.transparent),
-      EstiloBoton.borde => (hover ? C.cobre : Colors.transparent, hover ? Colors.white : C.cobreOsc, C.cobre),
-      EstiloBoton.cobre => (hover ? C.cobreOsc : C.cobre, Colors.white, Colors.transparent),
-      EstiloBoton.blanco => (hover ? C.cobreClaro : Colors.white, C.oscuro, Colors.transparent),
+      EstiloBoton.whatsapp => (hover ? C.verdeOsc : C.verde, Colors.white, hover ? C.verdeOsc : C.verde),
+      EstiloBoton.cafe => (hover ? C.cafe2 : C.cafe, C.crema, hover ? C.cafe2 : C.cafe),
+      EstiloBoton.cobre => (hover ? C.cobreTexto : C.cobre, Colors.white, hover ? C.cobreTexto : C.cobre),
+      EstiloBoton.bordeClaro => (hover ? C.crema : Colors.transparent, hover ? C.cafe : C.crema, C.crema.withValues(alpha: .7)),
+      EstiloBoton.bordeOscuro => (hover ? C.cafe : Colors.transparent, hover ? C.crema : C.cafe, C.cafe),
+      EstiloBoton.crema => (hover ? Colors.white : C.crema, C.cafe, hover ? Colors.white : C.crema),
     };
-    final Widget icono = widget.estilo == EstiloBoton.whatsapp
-        ? WaIcon(size: widget.compacto ? 18 : 20, color: fg)
-        : widget.estilo == EstiloBoton.blanco && widget.icon == null
-            ? const WaIcon(size: 20, color: C.wa)
-            : (widget.icon != null ? Icon(widget.icon, size: 19, color: fg) : const SizedBox.shrink());
+    final Widget? icono = widget.estilo == EstiloBoton.whatsapp || widget.wa
+        ? WaIcon(size: widget.compacto ? 17 : 19, color: fg)
+        : widget.icon != null
+            ? Icon(widget.icon, size: 18, color: fg)
+            : null;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => hover = true),
       onExit: (_) => setState(() => hover = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          transform: Matrix4.translationValues(0, hover ? -2 : 0, 0),
-          padding: EdgeInsets.symmetric(horizontal: widget.compacto ? 18 : 24, vertical: widget.compacto ? 11 : 15),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: borde, width: 2),
-            boxShadow: [
-              if (widget.estilo == EstiloBoton.whatsapp && hover)
-                BoxShadow(color: C.wa.withValues(alpha: .35), blurRadius: 18, offset: const Offset(0, 8)),
-            ],
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            icono,
-            if (icono is! SizedBox) const SizedBox(width: 10),
-            Flexible(
-              child: Text(widget.texto,
-                  style: T.cuerpo(widget.compacto ? 15 : 16, color: fg, w: FontWeight.w700, height: 1.2)),
+      child: Semantics(
+        button: true,
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: EdgeInsets.symmetric(horizontal: widget.compacto ? 18 : 26, vertical: widget.compacto ? 11 : 16),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(3),
+              border: Border.all(color: borde, width: 1.2),
             ),
-          ]),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (icono != null) ...[icono, const SizedBox(width: 10)],
+              Flexible(
+                child: Text(widget.texto,
+                    style: T.cuerpo(widget.compacto ? 14 : 15, color: fg, w: FontWeight.w600, height: 1.2).copyWith(letterSpacing: .3)),
+              ),
+            ]),
+          ),
         ),
       ),
     );
   }
 }
 
-/// Tarjeta que se eleva al pasar el mouse.
+/// Tarjeta fina que se eleva al pasar el mouse y muestra una línea cobre.
 class TarjetaHover extends StatefulWidget {
-  const TarjetaHover({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(26), this.color = C.blanco});
+  const TarjetaHover({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(28), this.color = C.papel});
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsets padding;
@@ -204,137 +224,118 @@ class _TarjetaHoverState extends State<TarjetaHover> {
       child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: const Duration(milliseconds: 240),
           curve: Curves.easeOut,
-          transform: Matrix4.translationValues(0, hover ? -5 : 0, 0),
-          padding: widget.padding,
+          transform: Matrix4.translationValues(0, hover ? -4 : 0, 0),
           decoration: BoxDecoration(
             color: widget.color,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: hover ? C.cobre : C.borde, width: 1.5),
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: hover ? C.cobre.withValues(alpha: .6) : C.linea),
             boxShadow: [
-              BoxShadow(
-                color: C.oscuro.withValues(alpha: hover ? .12 : .04),
-                blurRadius: hover ? 30 : 12,
-                offset: Offset(0, hover ? 14 : 4),
-              ),
+              BoxShadow(color: C.cafe.withValues(alpha: hover ? .10 : 0), blurRadius: 30, offset: const Offset(0, 14)),
             ],
           ),
-          child: widget.child,
+          child: Stack(children: [
+            Padding(padding: widget.padding, child: widget.child),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 240),
+                height: 2,
+                color: hover ? C.cobre : Colors.transparent,
+              ),
+            ),
+          ]),
         ),
       ),
     );
   }
 }
 
-/// Patrón de rombos andinos (como el borde derecho del afiche).
-class RombosPainter extends CustomPainter {
-  RombosPainter({this.color = C.cobre, this.opacidad = .5});
+/// Ícono de línea fina dentro de un círculo.
+class Circulo extends StatelessWidget {
+  const Circulo({super.key, this.icon, this.child, this.size = 56, this.color = C.cobre, this.fondo = Colors.transparent});
+  final IconData? icon;
+  final Widget? child;
+  final double size;
   final Color color;
-  final double opacidad;
+  final Color fondo;
   @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = color.withValues(alpha: opacidad)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3;
-    const cell = 110.0;
-    final cx = size.width / 2;
-    for (double y = cell / 2; y < size.height + cell; y += cell) {
-      for (final f in [1.0, .66, .32]) {
-        final h = cell / 2 * f;
-        final w = size.width / 2 * .92 * f;
-        canvas.drawPath(
-            Path()
-              ..moveTo(cx, y - h)
-              ..lineTo(cx + w, y)
-              ..lineTo(cx, y + h)
-              ..lineTo(cx - w, y)
-              ..close(),
-            p);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant RombosPainter old) => false;
-}
-
-/// Franja de grecas escalonadas (como el pie del afiche).
-class Greca extends StatelessWidget {
-  const Greca({super.key, this.height = 34, this.color = C.cobre, this.opacidad = .55});
-  final double height;
-  final Color color;
-  final double opacidad;
-  @override
-  Widget build(BuildContext context) =>
-      SizedBox(height: height, width: double.infinity, child: CustomPaint(painter: _GrecaPainter(color.withValues(alpha: opacidad))));
-}
-
-class _GrecaPainter extends CustomPainter {
-  _GrecaPainter(this.color);
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8;
-    final h = size.height;
-    canvas.drawLine(Offset(0, 2), Offset(size.width, 2), p);
-    canvas.drawLine(Offset(0, h - 2), Offset(size.width, h - 2), p);
-    final u = (h - 8) / 6;
-    for (double x = 4; x < size.width; x += u * 5) {
-      final top = 6.0, bot = h - 6;
-      canvas.drawPath(
-          Path()
-            ..moveTo(x, bot)
-            ..lineTo(x, top)
-            ..lineTo(x + u * 3.4, top)
-            ..lineTo(x + u * 3.4, top + u * 3.6)
-            ..lineTo(x + u * 1.4, top + u * 3.6)
-            ..lineTo(x + u * 1.4, top + u * 1.8)
-            ..lineTo(x + u * 2.3, top + u * 1.8),
-          p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _GrecaPainter old) => false;
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: fondo, border: Border.all(color: color.withValues(alpha: .7))),
+        alignment: Alignment.center,
+        child: child ?? Icon(icon, color: color, size: size * .42, weight: 300),
+      );
 }
 
 /// Insignia "Abierto ahora / Cerrado ahora".
 class EstadoAtencion extends StatelessWidget {
-  const EstadoAtencion({super.key});
+  const EstadoAtencion({super.key, this.sobreOscuro = false});
+  final bool sobreOscuro;
   @override
   Widget build(BuildContext context) {
     final abierto = Horario.abierto;
-    final color = abierto ? const Color(0xFF15803D) : const Color(0xFFB42318);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: abierto ? const Color(0xFFE3F8EA) : const Color(0xFFFDE8E6),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-        const SizedBox(width: 8),
-        Text(abierto ? 'Abierto ahora' : 'Cerrado ahora', style: T.cuerpo(13.5, color: color, w: FontWeight.w700, height: 1.3)),
-      ]),
-    );
+    final color = abierto ? (sobreOscuro ? const Color(0xFF9CCB91) : C.verdeOsc) : (sobreOscuro ? const Color(0xFFE8A598) : const Color(0xFFA2402E));
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      _Punto(color: color, latir: abierto),
+      const SizedBox(width: 8),
+      Text(abierto ? 'Abierto ahora' : 'Cerrado ahora', style: T.cuerpo(13.5, color: color, w: FontWeight.w600, height: 1.3)),
+    ]);
   }
+}
+
+class _Punto extends StatefulWidget {
+  const _Punto({required this.color, required this.latir});
+  final Color color;
+  final bool latir;
+  @override
+  State<_Punto> createState() => _PuntoState();
+}
+
+class _PuntoState extends State<_Punto> with SingleTickerProviderStateMixin {
+  late final AnimationController a = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+  @override
+  void initState() {
+    super.initState();
+    if (widget.latir) a.repeat();
+  }
+
+  @override
+  void dispose() {
+    a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: a,
+        builder: (_, _) => Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: widget.color,
+            shape: BoxShape.circle,
+            boxShadow: [BoxShadow(color: widget.color.withValues(alpha: .5 * (1 - a.value)), spreadRadius: 6 * a.value)],
+          ),
+        ),
+      );
 }
 
 /// Grilla responsiva simple: reparte hijos en columnas de igual ancho.
 class Grilla extends StatelessWidget {
-  const Grilla({super.key, required this.children, required this.minAncho, this.espacio = 20});
+  const Grilla({super.key, required this.children, required this.minAncho, this.espacio = 20, this.maxCols = 6});
   final List<Widget> children;
   final double minAncho;
   final double espacio;
+  final int maxCols;
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, c) {
-      final cols = ((c.maxWidth + espacio) / (minAncho + espacio)).floor().clamp(1, 6);
+      final cols = ((c.maxWidth + espacio) / (minAncho + espacio)).floor().clamp(1, maxCols);
       final ancho = (c.maxWidth - espacio * (cols - 1)) / cols;
       return Wrap(
         spacing: espacio,
@@ -343,4 +344,19 @@ class Grilla extends StatelessWidget {
       );
     });
   }
+}
+
+/// Aparece con un leve desplazamiento hacia arriba.
+class Aparecer extends StatelessWidget {
+  const Aparecer({super.key, required this.child, this.retraso = 0});
+  final Widget child;
+  final int retraso;
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Duration(milliseconds: 900 + retraso),
+        curve: Interval(retraso / (900 + retraso), 1, curve: Curves.easeOutCubic),
+        builder: (_, v, ch) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 28 * (1 - v)), child: ch)),
+        child: child,
+      );
 }

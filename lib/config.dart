@@ -5,14 +5,20 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class Config {
-  static const nombre = 'Notaría Jhonatan Olivera Dolmos';
+  static const nombre = 'Notaría Jonathan Olivera Dolmos';
+  static const notario = 'Jonathan Olivera Dolmos';
   static const lema = 'Tu tranquilidad, nuestra responsabilidad';
 
   /// WhatsApp con código de país (51 = Perú), sin espacios ni "+".
   static const whatsapp = '51938141215';
   static const whatsappVisible = '938 141 215';
 
-  static const direccion = 'Jr. Bolognesi N° 136';
+  static const telefono = '+51922547273';
+  static const telefonoVisible = '+51 922 547 273';
+  static const correo = 'info@jonathanoliveranotario.pe';
+  static const web = 'www.jonathanoliveranotario.pe';
+
+  static const direccion = 'Jirón Bolognesi 136';
   static const ciudad = 'Sicuani - Canchis - Cusco';
 
   /// Ubicación del pin en el mapa (Jr. Bolognesi, Sicuani).
@@ -20,23 +26,23 @@ class Config {
   /// copie las dos cifras que aparecen (latitud, longitud).
   static const ubicacion = LatLng(-14.27234, -71.22725);
 
-  static const mensajeGeneral =
-      'Hola, Notaría Olivera Dolmos. Quisiera hacer una consulta.';
+  static const mensajeGeneral = 'Hola, Notaría Jonathan Olivera Dolmos. Quisiera hacer una consulta.';
 }
 
-Uri whatsappUri(String mensaje) => Uri.parse(
-    'https://wa.me/${Config.whatsapp}?text=${Uri.encodeComponent(mensaje)}');
+Uri whatsappUri(String mensaje) =>
+    Uri.parse('https://wa.me/${Config.whatsapp}?text=${Uri.encodeComponent(mensaje)}');
 
 Uri get comoLlegarUri => Uri.parse(
     'https://www.google.com/maps/dir/?api=1&destination=${Config.ubicacion.latitude},${Config.ubicacion.longitude}');
 
-Future<void> abrir(Uri uri) =>
-    launchUrl(uri, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
+Uri get telefonoUri => Uri.parse('tel:${Config.telefono}');
+Uri get correoUri => Uri.parse('mailto:${Config.correo}');
+
+Future<void> abrir(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
 
 /// Horario en hora de Perú (UTC-5, sin horario de verano).
 class Horario {
-  static DateTime get ahoraLima =>
-      DateTime.now().toUtc().subtract(const Duration(hours: 5));
+  static DateTime get ahoraLima => DateTime.now().toUtc().subtract(const Duration(hours: 5));
 
   static List<(int, int)> tramos(int weekday) {
     if (weekday >= DateTime.monday && weekday <= DateTime.friday) {
