@@ -23,6 +23,14 @@ tramo elegido; el crédito a sus autores va en el pie de página). Solo aparecen
 visitante tiene activado "reducir movimiento" o el ahorro de datos, la página se ve igual que sin ellos.
 La lógica está en `web/fondo_video.js` y el widget en `lib/video_fondo.dart`.
 
+Para usar archivos propios (cargan casi al instante, sin nada de YouTube encima):
+1. `herramientas/preparar_videos.sh <sicuani_original> <cusco_original>` (necesita ffmpeg) crea
+   `web/videos/sicuani.mp4`, `sicuani.jpg`, `cusco.mp4` y `cusco.jpg`, ya recortados y comprimidos.
+2. En `lib/config.dart`, agregue `archivo: 'videos/sicuani.mp4', poster: 'videos/sicuani.jpg'` a
+   `videoSicuani` (y lo mismo con `cusco` en `videoCusco`).
+3. En `web/index.html`, cambie `data-youtube="si"` por `data-precarga="videos/sicuani.mp4"` en la etiqueta
+   de `fondo_video.js`, para que el video de la portada empiece a descargarse junto con la página.
+
 Asistente virtual (botón flotante sobre el de WhatsApp): responde al instante, sin servidor ni costo,
 con los datos de la propia web: requisitos de los trámites (entiende palabras comunes como "vender mi casa"
 o "herencia" y tolera errores de tipeo), los pasos de cada trámite, horario, ubicación, costos, tasas

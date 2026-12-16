@@ -44,7 +44,8 @@ class Portada extends StatelessWidget {
     final video = VideoFondo(
       key: ValueKey(esc),
       video: Config.videoSicuani,
-      zoom: 1.22,
+      // Con YouTube se amplía un poco más para ocultar los bordes del reproductor.
+      zoom: Config.videoSicuani.archivo == null ? 1.22 : 1.04,
       filtro: 'saturate(.72) sepia(.3) brightness(.8) contrast(1.05)',
       velo: 'radial-gradient(ellipse at 52% 46%, rgba(43,35,28,.62), rgba(43,35,28,.34) 72%)',
       mascaras: esc
@@ -1848,8 +1849,8 @@ class _VentanaCusco extends StatelessWidget {
               arco: true,
               // Es un Short: YouTube dibuja abajo su botón de «me gusta» y el nombre del canal.
               // Se muestra solo la parte de arriba (estatua y portales), sin esos botones.
-              zoom: 1.4,
-              foco: const Offset(.5, .2),
+              zoom: Config.videoCusco.archivo == null ? 1.4 : 1.0,
+              foco: Config.videoCusco.archivo == null ? const Offset(.5, .2) : const Offset(.5, .4),
               altoMax: 1600,
               espera: 2500,
               filtro: 'saturate(.88) sepia(.14) contrast(1.03)',

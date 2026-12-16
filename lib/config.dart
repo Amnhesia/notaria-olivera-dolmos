@@ -39,17 +39,31 @@ class Config {
 
   static const mensajeGeneral = 'Hola, Notaría Jonathan Olivera Dolmos. Quisiera hacer una consulta.';
 
-  /// Videos decorativos de fondo (YouTube, con crédito a sus autores).
-  /// [inicio] y [fin] (en segundos) marcan el tramo que se repite en bucle.
-  static const videoSicuani = VideoYoutube(id: 'vN0j_GSUDHk', inicio: 12, fin: 141, proporcion: 16 / 9, autor: 'JAIJO');
-  static const videoCusco = VideoYoutube(id: 'hLGwlkGMxyE', inicio: 0, fin: 16.5, proporcion: 9 / 16, autor: 'DRONE CAPOS');
+  /// Videos decorativos de fondo (con crédito a sus autores en el pie de página).
+  /// Si [VideoDecorativo.archivo] está lleno se usa ese archivo del sitio (web/videos/),
+  /// que carga mucho más rápido; si no, el video de YouTube en el tramo [inicio]–[fin].
+  static const videoSicuani = VideoDecorativo(id: 'vN0j_GSUDHk', inicio: 12, fin: 141, proporcion: 16 / 9, autor: 'JAIJO');
+  static const videoCusco = VideoDecorativo(id: 'hLGwlkGMxyE', inicio: 0, fin: 16.5, proporcion: 9 / 16, autor: 'DRONE CAPOS');
 }
 
-/// Video de YouTube usado como fondo decorativo.
-class VideoYoutube {
-  const VideoYoutube({required this.id, required this.inicio, required this.fin, required this.proporcion, required this.autor});
+/// Video usado como fondo decorativo: un archivo propio o, si no hay, uno de YouTube.
+class VideoDecorativo {
+  const VideoDecorativo({
+    required this.id,
+    required this.inicio,
+    required this.fin,
+    required this.proporcion,
+    required this.autor,
+    this.archivo,
+    this.poster,
+  });
+
+  /// Video de YouTube y tramo (en segundos) que se repite.
   final String id;
   final double inicio, fin;
+
+  /// Archivo propio (p. ej. 'videos/sicuani.mp4') y su imagen fija (p. ej. 'videos/sicuani.jpg').
+  final String? archivo, poster;
 
   /// Ancho / alto del video (16/9 horizontal, 9/16 vertical).
   final double proporcion;

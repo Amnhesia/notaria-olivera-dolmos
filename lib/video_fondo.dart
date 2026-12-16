@@ -1,6 +1,6 @@
-// Video decorativo de fondo con el reproductor oficial de YouTube (sin controles ni
-// sonido, en bucle). La lógica está en web/fondo_video.js: el video aparece solo
-// mientras se reproduce; si no carga, se ve el diseño de siempre.
+// Video decorativo de fondo (archivo propio o YouTube; sin controles ni sonido, en
+// bucle). La lógica está en web/fondo_video.js: el video aparece solo mientras se
+// reproduce; si no carga, se ve el diseño de siempre.
 import 'dart:convert';
 import 'dart:js_interop';
 
@@ -30,7 +30,7 @@ class VideoFondo extends StatelessWidget {
     this.altoMax = 720,
   });
 
-  final VideoYoutube video;
+  final VideoDecorativo video;
 
   /// Zoom extra sobre el recorte "cover" (oculta los bordes del reproductor).
   final double zoom;
@@ -58,6 +58,8 @@ class VideoFondo extends StatelessWidget {
   final int altoMax;
 
   String get _opciones => jsonEncode({
+    'archivo': ?video.archivo,
+    'poster': ?video.poster,
     'id': video.id,
     'inicio': video.inicio,
     'fin': video.fin,

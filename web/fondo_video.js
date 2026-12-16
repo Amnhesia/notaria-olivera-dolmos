@@ -1,8 +1,8 @@
-// Videos decorativos de fondo con el reproductor oficial de YouTube: sin controles,
-// sin sonido y en bucle sobre el tramo elegido, con recorte tipo "cover", velo de
-// color de la marca y bordes difuminados. Solo se muestran mientras se reproducen:
-// si el video no carga (sin conexión, ahorro de datos, movimiento reducido), la
-// página se ve igual que sin él.
+// Videos decorativos de fondo: un archivo propio del sitio (web/videos/, lo más rápido)
+// o, si no hay archivo, el reproductor oficial de YouTube. Sin controles, sin sonido y
+// en bucle, con recorte tipo "cover", velo de color de la marca y bordes difuminados.
+// Si el video no carga, la página se ve igual que sin él; con "reducir movimiento" o
+// ahorro de datos se muestra solo la imagen fija (poster), si la hay.
 (function () {
   'use strict';
 
@@ -14,6 +14,7 @@
     '.vf-capa.on{opacity:1;transition-duration:1.1s}' +
     '.vf-lienzo{position:absolute;left:0;top:0;transform-origin:0 0}' +
     '.vf-lienzo iframe{position:absolute;inset:0;width:100%;height:100%;border:0}' +
+    '.vf-capa video,.vf-capa img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}' +
     '.vf-velo{position:absolute;inset:0}' +
     '.vf-credito{position:absolute;font:500 10px/1.6 "Helvetica Neue",Helvetica,Arial,sans-serif;' +
     'letter-spacing:.22em;text-transform:uppercase;white-space:pre;opacity:0;transition:opacity 1.4s ease}' +
@@ -58,18 +59,45 @@
     return reducido || !!(c && c.saveData);
   }
 
+  // Lo que se adelanta mientras carga el resto del sitio (atributos de la etiqueta <script>):
+  //  data-youtube="si": pide ya la API de YouTube.
+  //  data-precarga="videos/a.mp4 videos/b.mp4": empieza a descargar esos archivos.
+  var guion = document.currentScript;
+  var precargados = {};
+  if (guion && !sinMovimiento()) {
+    if (guion.getAttribute('data-youtube') === 'si') conApi(function () {});
+    (guion.getAttribute('data-precarga') || '').split(/\s+/).forEach(function (src) {
+      if (src) precargados[src] = nuevoVideo(src);
+    });
+  }
+
+  function nuevoVideo(src) {
+    var v = document.createElement('video');
+    v.muted = true;
+    v.defaultMuted = true;
+    v.loop = true;
+    v.playsInline = true;
+    v.autoplay = false;
+    v.preload = 'auto';
+    v.setAttribute('muted', '');
+    v.setAttribute('playsinline', '');
+    v.setAttribute('disablepictureinpicture', '');
+    v.setAttribute('disableremoteplayback', '');
+    v.setAttribute('aria-hidden', 'true');
+    v.tabIndex = -1;
+    v.src = src;
+    return v;
+  }
+
   /**
    * caja: elemento contenedor (lo crea Flutter con HtmlElementView).
-   * json: { id, inicio, fin, proporcion, zoom, focoX, focoY, mascaras[], arco,
-   *         filtro, velo, credito, posCredito, colorCredito, espera, retraso, altoMax }
+   * json: { archivo, poster | id, inicio, fin; proporcion, zoom, focoX, focoY, mascaras[],
+   *         arco, filtro, velo, credito, posCredito, colorCredito, espera, retraso, altoMax }
    */
-  // La API se pide apenas carga la página (en paralelo con el resto del sitio),
-  // para que el video pueda empezar en cuanto aparece la portada.
-  if (!sinMovimiento()) conApi(function () {});
-
   window.videoFondo = function (caja, json) {
     var o = JSON.parse(json);
-    if (sinMovimiento() || typeof IntersectionObserver === 'undefined') return;
+    var quieto = sinMovimiento() || typeof IntersectionObserver === 'undefined';
+    if (quieto && !(o.archivo && o.poster)) return;
     ponerEstilo();
     caja.classList.add('vf');
     caja.setAttribute('aria-hidden', 'true');
@@ -132,6 +160,8 @@
     var ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(ajustar) : null;
     if (ro) ro.observe(caja);
     ajustar();
+
+    if (o.archivo) return archivoPropio(caja, capa, o, quieto, ro);
 
     var jugador = null, listo = false, enVista = false, creado = false;
     var saliendo = false, primera = true, tReloj = 0;
@@ -271,4 +301,69 @@
       listo = false;
     }
   };
+
+  // Video propio (archivo del sitio): arranca al instante, sin nada de YouTube encima.
+  function archivoPropio(caja, capa, o, quieto, ro) {
+    function mostrar(si) {
+      capa.classList.toggle('on', si);
+      caja.classList.toggle('on', si);
+    }
+    // La imagen fija aparece de inmediato mientras el video empieza.
+    if (o.poster) {
+      var img = new Image();
+      img.alt = '';
+      img.decoding = 'async';
+      img.onload = function () { mostrar(true); };
+      img.src = o.poster;
+      capa.insertBefore(img, capa.firstChild);
+    }
+    if (quieto) return;
+    // El de la portada ya viene descargándose (data-precarga); los demás se piden
+    // recién cuando están por aparecer en pantalla, para no gastar datos de más.
+    var v = precargados[o.archivo] || null;
+    delete precargados[o.archivo];
+    caja.dataset.estado = 'espera';
+    function colocar() {
+      if (!v) v = nuevoVideo(o.archivo);
+      capa.insertBefore(v, o.poster ? capa.children[1] : capa.firstChild);
+      v.style.opacity = '0';
+      v.style.transition = 'opacity .8s ease';
+      caja.dataset.estado = 'cargando';
+      v.addEventListener('timeupdate', function () {
+        if (v.currentTime > 0.05 && !v.paused) {
+          v.style.opacity = '1';
+          caja.dataset.estado = 'reproduciendo';
+          mostrar(true);
+        }
+      });
+      v.addEventListener('error', function () { caja.dataset.estado = 'error'; });
+    }
+    var colocado = false;
+
+    var enVista = false;
+    function actualizar() {
+      if (!caja.isConnected) {
+        io.disconnect();
+        if (ro) ro.disconnect();
+        if (v) v.pause();
+        return;
+      }
+      if (enVista && !document.hidden) {
+        if (!colocado) {
+          colocado = true;
+          colocar();
+        }
+        var p = v.play();
+        if (p && p.catch) p.catch(function () { /* sin reproducción automática: queda la imagen */ });
+      } else if (v) {
+        v.pause();
+      }
+    }
+    var io = new IntersectionObserver(function (es) {
+      enVista = es[es.length - 1].isIntersecting;
+      actualizar();
+    }, { rootMargin: '300px 0px' });
+    io.observe(caja);
+    document.addEventListener('visibilitychange', actualizar);
+  }
 })();
