@@ -11,8 +11,9 @@
     '.vf *{pointer-events:none}' +
     '.vf-marco{position:absolute;inset:0;overflow:hidden}' +
     '.vf-capa{position:absolute;left:0;top:0;opacity:0;transition:opacity .9s ease}' +
-    '.vf-capa.on{opacity:1;transition-duration:1.8s}' +
-    '.vf-capa iframe{position:absolute;inset:0;width:100%;height:100%;border:0}' +
+    '.vf-capa.on{opacity:1;transition-duration:1.1s}' +
+    '.vf-lienzo{position:absolute;left:0;top:0;transform-origin:0 0}' +
+    '.vf-lienzo iframe{position:absolute;inset:0;width:100%;height:100%;border:0}' +
     '.vf-velo{position:absolute;inset:0}' +
     '.vf-credito{position:absolute;font:500 10px/1.6 "Helvetica Neue",Helvetica,Arial,sans-serif;' +
     'letter-spacing:.22em;text-transform:uppercase;white-space:pre;opacity:0;transition:opacity 1.4s ease}' +
@@ -60,8 +61,12 @@
   /**
    * caja: elemento contenedor (lo crea Flutter con HtmlElementView).
    * json: { id, inicio, fin, proporcion, zoom, focoX, focoY, mascaras[], arco,
-   *         filtro, velo, credito, posCredito, colorCredito, espera, retraso }
+   *         filtro, velo, credito, posCredito, colorCredito, espera, retraso, altoMax }
    */
+  // La API se pide apenas carga la página (en paralelo con el resto del sitio),
+  // para que el video pueda empezar en cuanto aparece la portada.
+  if (!sinMovimiento()) conApi(function () {});
+
   window.videoFondo = function (caja, json) {
     var o = JSON.parse(json);
     if (sinMovimiento() || typeof IntersectionObserver === 'undefined') return;
@@ -85,8 +90,13 @@
     var capa = document.createElement('div');
     capa.className = 'vf-capa';
     if (o.filtro) capa.style.filter = o.filtro;
+    // El reproductor se dibuja más pequeño y se amplía con CSS: así YouTube elige una
+    // calidad moderada (hasta altoMax píxeles de alto), que arranca mucho más rápido.
+    var lienzo = document.createElement('div');
+    lienzo.className = 'vf-lienzo';
     var lugar = document.createElement('div');
-    capa.appendChild(lugar);
+    lienzo.appendChild(lugar);
+    capa.appendChild(lienzo);
     if (o.velo) {
       var velo = document.createElement('div');
       velo.className = 'vf-velo';
@@ -112,6 +122,10 @@
       w *= z; h *= z;
       capa.style.width = w + 'px';
       capa.style.height = h + 'px';
+      var k = Math.max(1, (h * (window.devicePixelRatio || 1)) / (o.altoMax || 720));
+      lienzo.style.width = w / k + 'px';
+      lienzo.style.height = h / k + 'px';
+      lienzo.style.transform = k > 1 ? 'scale(' + k + ')' : '';
       capa.style.left = (W - w) * (o.focoX == null ? 0.5 : o.focoX) + 'px';
       capa.style.top = (H - h) * (o.focoY == null ? 0.5 : o.focoY) + 'px';
     }
@@ -139,7 +153,7 @@
       var t = jugador.getCurrentTime();
       // Aparece cuando el video ya avanza (la primera vez, después de que se oculte el título).
       if (!capa.classList.contains('on')) {
-        if (enVista && desde && Date.now() - desde >= (primera ? o.espera || 2200 : 600) && t - t0 >= 0.4) {
+        if (enVista && desde && Date.now() - desde >= (primera ? o.espera || 600 : 500) && t - t0 >= 0.4) {
           primera = false;
           mostrar(true);
         }

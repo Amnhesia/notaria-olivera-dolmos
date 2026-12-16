@@ -45,7 +45,6 @@ class Portada extends StatelessWidget {
       key: ValueKey(esc),
       video: Config.videoSicuani,
       zoom: 1.22,
-      retraso: 900,
       filtro: 'saturate(.72) sepia(.3) brightness(.8) contrast(1.05)',
       velo: 'radial-gradient(ellipse at 52% 46%, rgba(43,35,28,.62), rgba(43,35,28,.34) 72%)',
       credito: 'Sicuani · video: ${Config.videoSicuani.autor}',
