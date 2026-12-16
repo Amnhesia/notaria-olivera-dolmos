@@ -501,12 +501,7 @@ class _MenuMovil extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(28, 28, 28, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Marca.logo(claro: true, alto: 46),
-                const SizedBox(height: 18),
-                Text(Config.lema, style: T.cuerpo(15, color: C.cremaSuave, italic: true)),
-                const SizedBox(height: 24),
-              ],
+              children: [Marca.logo(claro: true, alto: 46), const SizedBox(height: 28)],
             ),
           ),
           for (var i = 0; i < menu.length; i++)

@@ -53,10 +53,30 @@ Uri get correoUri => Uri.parse('mailto:${Config.correo}');
 
 Future<void> abrir(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
 
+/// Situación de la atención en un momento dado.
+enum Atencion { abierto, refrigerio, cerrado, feriado }
+
+class EstadoHorario {
+  const EstadoHorario(this.atencion, this.titulo, this.detalle, this.breve);
+  final Atencion atencion;
+
+  /// Versión corta del detalle, para una sola línea: "cierra a la 1:00 p. m.".
+  final String breve;
+
+  /// "Abierto ahora", "Cerrado por refrigerio", "Cerrado ahora" u "Hoy es feriado".
+  final String titulo;
+
+  /// Cuándo cierra o cuándo vuelve a abrir: "Atendemos hasta la 1:00 p. m. · cierra en 2 h 18 min".
+  final String detalle;
+
+  bool get abierto => atencion == Atencion.abierto;
+}
+
 /// Horario en hora de Perú (UTC-5, sin horario de verano).
 class Horario {
   static DateTime get ahoraLima => DateTime.now().toUtc().subtract(const Duration(hours: 5));
 
+  /// Tramos de atención (en minutos desde las 0:00) de un día de la semana.
   static List<(int, int)> tramos(int weekday) {
     if (weekday >= DateTime.monday && weekday <= DateTime.friday) {
       return const [(9 * 60, 13 * 60), (14 * 60 + 30, 18 * 60)];
@@ -65,11 +85,117 @@ class Horario {
     return const [];
   }
 
-  static bool get abierto {
-    final t = ahoraLima;
-    final m = t.hour * 60 + t.minute;
-    return tramos(t.weekday).any((r) => m >= r.$1 && m < r.$2);
+  /// Feriados nacionales del Perú (mes, día). Jueves y Viernes Santo se calculan cada año.
+  /// Agregue aquí otras fechas en que la notaría no atienda.
+  static const feriados = [
+    (1, 1), (5, 1), (6, 7), (6, 29), (7, 23), (7, 28), (7, 29), (8, 6), //
+    (8, 30), (10, 8), (11, 1), (12, 8), (12, 9), (12, 25),
+  ];
+
+  static bool esFeriado(DateTime d) {
+    if (feriados.contains((d.month, d.day))) return true;
+    final pascua = _pascua(d.year);
+    final dia = DateTime.utc(d.year, d.month, d.day);
+    return dia == pascua.subtract(const Duration(days: 3)) || dia == pascua.subtract(const Duration(days: 2));
   }
+
+  /// Domingo de Pascua (algoritmo de Meeus/Jones/Butcher).
+  static DateTime _pascua(int y) {
+    final a = y % 19, b = y ~/ 100, c = y % 100, d = b ~/ 4, e = b % 4, f = (b + 8) ~/ 25, g = (b - f + 1) ~/ 3;
+    final h = (19 * a + b - d - g + 15) % 30, i = c ~/ 4, k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+    final m = (a + 11 * h + 22 * l) ~/ 451, n = h + l - 7 * m + 114;
+    return DateTime.utc(y, n ~/ 31, n % 31 + 1);
+  }
+
+  /// Tramos de atención de una fecha concreta (vacío si es domingo o feriado).
+  static List<(int, int)> tramosDe(DateTime fecha) => esFeriado(fecha) ? const [] : tramos(fecha.weekday);
+
+  static const dias = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+
+  /// 9 * 60 → "9:00 a. m."; 13 * 60 → "1:00 p. m."; con [corto], "1 p. m.".
+  static String hora12(int minutos, {bool corto = false}) {
+    final h = minutos ~/ 60, m = minutos % 60;
+    if (h == 12 && m == 0) return '12 m.';
+    final h12 = h % 12 == 0 ? 12 : h % 12;
+    final base = corto && m == 0 ? '$h12' : '$h12:${m.toString().padLeft(2, '0')}';
+    return '$base ${h < 12 ? 'a. m.' : 'p. m.'}';
+  }
+
+  /// Une "9:00 a. m." con espacios sin corte, para que no se parta al final de una línea.
+  static String sinCortes(String texto) =>
+      texto.replaceAllMapped(RegExp(r'(\d) ([ap])\. m\.'), (m) => '${m[1]}\u00A0${m[2]}.\u00A0m.').replaceAll('12 m.', '12\u00A0m.');
+
+  /// "la 1:00 p. m." o "las 9:00 a. m.".
+  static String laHora(int minutos) => '${(minutos ~/ 60) % 12 == 1 ? 'la' : 'las'} ${hora12(minutos)}';
+
+  static String _dentroDe(int minutos) {
+    if (minutos < 60) return '$minutos min';
+    final h = minutos ~/ 60, m = minutos % 60;
+    return m == 0 ? '$h h' : '$h h $m min';
+  }
+
+  /// Horario de una fecha en pocas palabras y sin cortes raros: "9 a. m.–1 p. m. y 2:30–6 p. m.".
+  static String resumen(DateTime fecha) {
+    final tr = tramosDe(fecha);
+    if (tr.isEmpty) return 'cerrado';
+    String rango((int, int) r) {
+      final a = hora12(r.$1, corto: true), b = hora12(r.$2, corto: true);
+      final mismo = a.endsWith('p. m.') && b.endsWith('p. m.') || a.endsWith('a. m.') && b.endsWith('a. m.');
+      // Espacios y guion sin corte de línea, para que "6 p. m." no quede partido.
+      return '${mismo ? a.substring(0, a.length - 6) : a}\u2060–\u2060$b'.replaceAll(' ', '\u00A0');
+    }
+
+    return tr.map(rango).join(' y ');
+  }
+
+  static EstadoHorario estado([DateTime? ahora]) {
+    final t = ahora ?? ahoraLima;
+    final m = t.hour * 60 + t.minute;
+    final hoy = tramosDe(t);
+    for (final r in hoy) {
+      if (m >= r.$1 && m < r.$2) {
+        return EstadoHorario(
+          Atencion.abierto,
+          'Abierto ahora',
+          'Atendemos hasta ${laHora(r.$2)} · cierra en ${_dentroDe(r.$2 - m)}',
+          'cierra a ${laHora(r.$2)}',
+        );
+      }
+    }
+    final luego = hoy.where((r) => r.$1 > m);
+    if (luego.isNotEmpty) {
+      final abre = luego.first.$1;
+      return hoy.any((r) => r.$2 <= m)
+          ? EstadoHorario(
+              Atencion.refrigerio,
+              'Cerrado por refrigerio',
+              'Volvemos a atender a ${laHora(abre)} · en ${_dentroDe(abre - m)}',
+              'vuelve a ${laHora(abre)}',
+            )
+          : EstadoHorario(
+              Atencion.cerrado,
+              'Cerrado ahora',
+              'Hoy abrimos a ${laHora(abre)} · en ${_dentroDe(abre - m)}',
+              'abre a ${laHora(abre)}',
+            );
+    }
+    final feriado = esFeriado(t);
+    for (var i = 1; i <= 14; i++) {
+      final dia = t.add(Duration(days: i));
+      final tr = tramosDe(dia);
+      if (tr.isEmpty) continue;
+      final cuando = i == 1 ? 'mañana' : (i < 7 ? 'el ${dias[dia.weekday - 1]}' : 'el ${dias[dia.weekday - 1]} ${dia.day}');
+      return EstadoHorario(
+        feriado ? Atencion.feriado : Atencion.cerrado,
+        feriado ? 'Hoy es feriado' : 'Cerrado ahora',
+        'Abrimos $cuando a ${laHora(tr.first.$1)}',
+        'abre $cuando a ${laHora(tr.first.$1)}',
+      );
+    }
+    return const EstadoHorario(Atencion.cerrado, 'Cerrado ahora', 'Escríbanos por WhatsApp y le respondemos', 'escríbanos por WhatsApp');
+  }
+
+  static bool get abierto => estado().abierto;
 
   static int get diaHoy => ahoraLima.weekday;
 }

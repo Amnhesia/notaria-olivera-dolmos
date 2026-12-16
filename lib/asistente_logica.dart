@@ -741,12 +741,11 @@ class Asistente {
   }
 
   Respuesta horario() {
-    final abierto = Horario.abierto;
+    final e = Horario.estado();
     return Respuesta(
-      'Atendemos de **lunes a viernes** de 9:00 a 13:00 y de 14:30 a 18:00, y los **sábados** de 9:00 a 13:00. Domingos y feriados no hay atención.',
-      pie: abierto
-          ? 'Ahora mismo estamos atendiendo.'
-          : 'En este momento estamos fuera del horario. Puede dejarnos su mensaje por WhatsApp y le respondemos el siguiente día hábil.',
+      'Atendemos de **lunes a viernes** de 9:00 a. m. a 1:00 p. m. y de 2:30 p. m. a 6:00 p. m., y los **sábados** de 9:00 a. m. a '
+      '1:00 p. m. Domingos y feriados no hay atención.',
+      pie: '**${e.titulo}.** ${e.detalle}.${e.abierto ? '' : ' Puede dejarnos su mensaje por WhatsApp.'}',
       acciones: [
         _whatsapp('Escribir por WhatsApp'),
         const Accion('Ver horario', TipoAccion.irSeccion, seccion: Seccion.horario),

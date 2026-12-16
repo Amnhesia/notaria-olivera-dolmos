@@ -395,11 +395,17 @@ class _FranjaDatos extends StatelessWidget {
     final angosto = MediaQuery.sizeOf(context).width < 1280;
     final items = [
       _DatoFranja(icon: Icons.location_on_outlined, titulo: Config.direccion, sub: Config.ciudad),
-      const _DatoFranja(
-        icon: Icons.schedule_outlined,
-        titulo: 'Lun. a vie. 9:00–13:00 · 14:30–18:00',
-        sub: 'Sábados 9:00 – 13:00',
-        extra: EstadoAtencion(sobreOscuro: true),
+      ListenableBuilder(
+        listenable: Reloj.instancia,
+        builder: (context, _) {
+          final hoy = Horario.ahoraLima;
+          final feriado = Horario.esFeriado(hoy);
+          return _DatoFranja(
+            icon: Icons.schedule_outlined,
+            titulo: feriado ? 'Hoy es feriado: cerrado' : 'Hoy: ${Horario.resumen(hoy)}',
+            extra: const EstadoAtencion(sobreOscuro: true, enLinea: true),
+          );
+        },
       ),
       _DatoFranja(
         iconWidget: const WaIcon(color: C.cobre, size: 21),
@@ -448,10 +454,11 @@ class _FranjaDatos extends StatelessWidget {
 }
 
 class _DatoFranja extends StatelessWidget {
-  const _DatoFranja({this.icon, this.iconWidget, required this.titulo, required this.sub, this.extra, this.onTap});
+  const _DatoFranja({this.icon, this.iconWidget, required this.titulo, this.sub, this.extra, this.onTap});
   final IconData? icon;
   final Widget? iconWidget;
-  final String titulo, sub;
+  final String titulo;
+  final String? sub;
   final Widget? extra;
   final VoidCallback? onTap;
   @override
@@ -473,7 +480,7 @@ class _DatoFranja extends StatelessWidget {
                 spacing: 14,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(sub, style: T.cuerpo(14, color: C.cremaSuave.withValues(alpha: .85), height: 1.5)),
+                  if (sub case final sub?) Text(sub, style: T.cuerpo(14, color: C.cremaSuave.withValues(alpha: .85), height: 1.5)),
                   ?extra,
                 ],
               ),
@@ -1342,135 +1349,10 @@ class Nosotros extends StatelessWidget {
 // ═════════════════════════════ HORARIO Y CONTACTO ═════════════════════════════
 class SeccionHorario extends StatelessWidget {
   const SeccionHorario({super.key});
-  static const _dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-  static const _ini = 8 * 60, _fin = 19 * 60;
-
-  String _hora(int m) => '${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
-    final m = esMovil(context);
-    final hoy = Horario.diaHoy;
-
-    final grafico = Container(
-      padding: EdgeInsets.all(m ? 22 : 36),
-      decoration: BoxDecoration(
-        color: C.papel,
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: C.linea),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            runSpacing: 8,
-            children: [
-              Text('Horario de atención', style: T.titulo(21)),
-              const EstadoAtencion(),
-            ],
-          ),
-          const SizedBox(height: 26),
-          if (!m)
-            Padding(
-              padding: const EdgeInsets.only(left: 112, bottom: 8),
-              child: Row(
-                children: [
-                  for (final h in [8, 10, 12, 14, 16, 18]) ...[Text('$h:00', style: T.cuerpo(12, height: 1)), if (h != 18) const Spacer()],
-                ],
-              ),
-            ),
-          for (var d = 1; d <= 7; d++)
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 9),
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: d == 7 ? Colors.transparent : C.linea.withValues(alpha: .7))),
-              ),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: m ? 100 : 112,
-                    child: Row(
-                      children: [
-                        Text(
-                          _dias[d - 1],
-                          style: T.cuerpo(15, color: C.cafe, w: d == hoy ? FontWeight.w700 : FontWeight.w400, height: 1.3),
-                        ),
-                        if (d == hoy) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: const BoxDecoration(color: C.cobre, shape: BoxShape.circle),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: m
-                        ? Text(
-                            Horario.tramos(d).isEmpty
-                                ? 'Cerrado'
-                                : Horario.tramos(d).map((r) => '${_hora(r.$1)} – ${_hora(r.$2)}').join('   '),
-                            textAlign: TextAlign.right,
-                            style: T.cuerpo(14.5, color: Horario.tramos(d).isEmpty ? C.cafeTexto : C.cafe, w: FontWeight.w500, height: 1.3),
-                          )
-                        : LayoutBuilder(
-                            builder: (_, c) {
-                              final tr = Horario.tramos(d);
-                              return SizedBox(
-                                height: 28,
-                                child: Stack(
-                                  children: [
-                                    Positioned.fill(
-                                      child: Center(child: Container(height: 1, color: C.linea)),
-                                    ),
-                                    if (tr.isEmpty)
-                                      Center(
-                                        child: Container(
-                                          color: C.papel,
-                                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                                          child: Text('Cerrado', style: T.cuerpo(13, height: 1)),
-                                        ),
-                                      ),
-                                    for (final r in tr)
-                                      Positioned(
-                                        left: c.maxWidth * (r.$1 - _ini) / (_fin - _ini),
-                                        width: c.maxWidth * (r.$2 - r.$1) / (_fin - _ini),
-                                        top: 0,
-                                        bottom: 0,
-                                        child: Container(
-                                          alignment: Alignment.center,
-                                          decoration: BoxDecoration(
-                                            color: d == hoy ? C.cobre : C.cafe,
-                                            borderRadius: BorderRadius.circular(2),
-                                          ),
-                                          child: Text(
-                                            '${_hora(r.$1)} – ${_hora(r.$2)}',
-                                            maxLines: 1,
-                                            style: T.cuerpo(12.5, color: d == hoy ? Colors.white : C.crema, w: FontWeight.w500, height: 1),
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-                  ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 18),
-          Text(
-            'Domingos y feriados: cerrado. Los mensajes recibidos fuera de horario se responden el siguiente día hábil.',
-            style: T.cuerpo(13.5, height: 1.6),
-          ),
-        ],
-      ),
-    );
+    const grafico = _HorarioEnVivo();
 
     final contactos = Grilla(
       minAncho: 220,
@@ -1538,6 +1420,352 @@ class SeccionHorario extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Horario de atención con el estado en vivo: hora actual, si está abierto y cuándo cierra o abre.
+class _HorarioEnVivo extends StatelessWidget {
+  const _HorarioEnVivo();
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(listenable: Reloj.instancia, builder: (context, _) => _tarjeta(context));
+
+  Widget _tarjeta(BuildContext context) {
+    final m = esMovil(context);
+    final ahora = Horario.ahoraLima;
+    final hoyCierra = Horario.esFeriado(ahora) || ahora.weekday == DateTime.sunday;
+    final grupoHoy = hoyCierra ? 2 : (ahora.weekday == DateTime.saturday ? 1 : 0);
+    return Container(
+      padding: EdgeInsets.all(m ? 20 : 32),
+      decoration: BoxDecoration(
+        color: C.papel,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: C.linea),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(child: Text('Horario de atención', style: T.titulo(m ? 19 : 21))),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('HORA EN SICUANI', style: T.etiqueta(size: 9.5, color: C.cafeTexto)),
+                  const SizedBox(height: 3),
+                  Text(Horario.sinCortes(Horario.hora12(ahora.hour * 60 + ahora.minute)), style: T.titulo(m ? 16 : 18)),
+                ],
+              ),
+            ],
+          ),
+          SizedBox(height: m ? 16 : 20),
+          _PanelEstado(ahora: ahora, compacto: m),
+          SizedBox(height: m ? 22 : 28),
+          _TablaHorario(grupoHoy: grupoHoy),
+          const SizedBox(height: 18),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: Icon(Icons.info_outline_rounded, size: 17, color: C.cobreTexto),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Los mensajes que nos envíe fuera del horario se responden el siguiente día hábil.',
+                  style: T.cuerpo(13.5, height: 1.5),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Recuadro oscuro con el estado de ahora y la línea del día con la hora actual.
+class _PanelEstado extends StatelessWidget {
+  const _PanelEstado({required this.ahora, required this.compacto});
+  final DateTime ahora;
+  final bool compacto;
+
+  static const _ini = 8 * 60, _fin = 19 * 60;
+
+  /// "9 a. m." o, si el tramo empieza y termina en la tarde, solo "2:30" (como en "2:30–6 p. m.").
+  static String _etiquetaInicio((int, int) r) {
+    final a = Horario.hora12(r.$1, corto: true);
+    final mismo = (r.$1 < 12 * 60) == (r.$2 < 12 * 60) && r.$1 != 12 * 60;
+    return mismo ? a.substring(0, a.length - 6) : a;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = Horario.estado(ahora);
+    final color = colorAtencion(e.atencion, sobreOscuro: true);
+    final tramos = Horario.tramosDe(ahora);
+    final minuto = ahora.hour * 60 + ahora.minute;
+    final dia = Horario.dias[ahora.weekday - 1];
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(compacto ? 18 : 24, compacto ? 18 : 22, compacto ? 18 : 24, compacto ? 14 : 16),
+      decoration: BoxDecoration(color: C.cafe, borderRadius: BorderRadius.circular(4)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              PuntoVivo(color: color, latir: e.abierto, tam: 10),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(e.titulo, style: T.titulo(compacto ? 19 : 22, color: C.crema)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.only(left: 22),
+            child: Text(Horario.sinCortes(e.detalle), style: T.cuerpo(compacto ? 14 : 15, color: C.cremaSuave, height: 1.45)),
+          ),
+          SizedBox(height: compacto ? 18 : 22),
+          Text('HOY, ${dia.toUpperCase()} ${ahora.day}', style: T.etiqueta(size: 9.5, color: C.cobre)),
+          const SizedBox(height: 4),
+          LayoutBuilder(
+            builder: (context, c) {
+              final w = c.maxWidth;
+              double x(int min) => w * (min - _ini) / (_fin - _ini);
+              final enRango = tramos.isNotEmpty && minuto >= _ini && minuto <= _fin;
+              const barraArriba = 24.0, barraAlto = 12.0;
+              return SizedBox(
+                height: 60,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    // Fondo de la barra (horas sin atención).
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: barraArriba,
+                      height: barraAlto,
+                      child: Container(
+                        decoration: BoxDecoration(color: C.crema.withValues(alpha: .1), borderRadius: BorderRadius.circular(6)),
+                      ),
+                    ),
+                    if (tramos.isEmpty)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: barraArriba + barraAlto + 6,
+                        child: Text(
+                          'Hoy no hay atención',
+                          textAlign: TextAlign.center,
+                          style: T.cuerpo(12.5, color: C.cremaSuave, height: 1.2),
+                        ),
+                      ),
+                    // Tramos de atención; lo que ya pasó, más tenue.
+                    for (final r in tramos)
+                      Positioned(
+                        left: x(r.$1),
+                        width: x(r.$2) - x(r.$1),
+                        top: barraArriba,
+                        height: barraAlto,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              const ColoredBox(color: C.cobre),
+                              if (minuto > r.$1)
+                                FractionallySizedBox(
+                                  alignment: Alignment.centerLeft,
+                                  widthFactor: ((minuto.clamp(r.$1, r.$2) - r.$1) / (r.$2 - r.$1)).toDouble(),
+                                  child: ColoredBox(color: C.cafe.withValues(alpha: .55)),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    // Horas de apertura y cierre, dentro del borde de cada tramo ("2:30" … "6 p. m.").
+                    for (final r in tramos) ...[
+                      Positioned(
+                        left: x(r.$1),
+                        top: barraArriba + barraAlto + 6,
+                        child: Text(
+                          Horario.sinCortes(_etiquetaInicio(r)),
+                          style: T.cuerpo(compacto ? 11 : 12, color: C.cremaSuave, height: 1.2),
+                        ),
+                      ),
+                      Positioned(
+                        right: w - x(r.$2),
+                        top: barraArriba + barraAlto + 6,
+                        child: Text(
+                          Horario.sinCortes(Horario.hora12(r.$2, corto: true)),
+                          style: T.cuerpo(compacto ? 11 : 12, color: C.cremaSuave, height: 1.2),
+                        ),
+                      ),
+                    ],
+                    // Marca de la hora actual.
+                    if (enRango) ...[
+                      Positioned(
+                        left: (x(minuto) - 30).clamp(0, w - 60),
+                        width: 60,
+                        top: 2,
+                        child: Text(
+                          'Ahora',
+                          textAlign: TextAlign.center,
+                          style: T.cuerpo(11.5, color: C.crema, w: FontWeight.w600, height: 1.2),
+                        ),
+                      ),
+                      Positioned(
+                        left: x(minuto) - 1,
+                        width: 2,
+                        top: barraArriba - 6,
+                        height: barraAlto + 12,
+                        child: Container(
+                          decoration: BoxDecoration(color: C.crema, borderRadius: BorderRadius.circular(1)),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Horario de la semana en tres grupos, resaltando el de hoy.
+class _TablaHorario extends StatelessWidget {
+  const _TablaHorario({required this.grupoHoy});
+  final int grupoHoy;
+
+  static String _rango((int, int) r) => Horario.sinCortes('${Horario.hora12(r.$1)} – ${Horario.hora12(r.$2)}');
+
+  @override
+  Widget build(BuildContext context) {
+    final grupos = [
+      ('Lunes a viernes', Horario.tramos(DateTime.monday)),
+      ('Sábado', Horario.tramos(DateTime.saturday)),
+      ('Domingos y feriados', Horario.tramos(DateTime.sunday)),
+    ];
+    return LayoutBuilder(
+      builder: (context, c) {
+        final angosto = c.maxWidth < 560;
+        Widget valor(String t, {bool cerrado = false}) => Text(
+          t,
+          style: T.cuerpo(14.5, color: cerrado ? C.cafeTexto : C.cafe, w: cerrado ? FontWeight.w400 : FontWeight.w500, height: 1.35),
+        );
+        Widget etiqueta(String t) => Text(t.toUpperCase(), style: T.etiqueta(size: 9.5, color: C.cafeTexto));
+        const hoyChip = _ChipHoy();
+
+        final filas = <Widget>[
+          if (!angosto)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: Row(
+                children: [
+                  const SizedBox(width: 150),
+                  Expanded(child: etiqueta('Mañana')),
+                  Expanded(child: etiqueta('Tarde')),
+                ],
+              ),
+            ),
+          for (final (i, (dia, tramos)) in grupos.indexed)
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: angosto ? 14 : 16, vertical: angosto ? 12 : 15),
+              decoration: BoxDecoration(
+                color: i == grupoHoy ? C.fondo : null,
+                border: Border(
+                  left: BorderSide(color: i == grupoHoy ? C.cobre : Colors.transparent, width: 3),
+                  top: BorderSide(color: C.linea.withValues(alpha: i == 0 ? 1 : .7)),
+                ),
+              ),
+              child: angosto
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                dia,
+                                style: T.cuerpo(15, color: C.cafe, w: FontWeight.w600, height: 1.3),
+                              ),
+                            ),
+                            if (i == grupoHoy) ...[const SizedBox(width: 8), hoyChip],
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        if (tramos.isEmpty)
+                          valor('Cerrado', cerrado: true)
+                        else
+                          for (final (j, r) in tramos.indexed)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Row(
+                                children: [
+                                  SizedBox(width: 64, child: Text(j == 0 ? 'Mañana' : 'Tarde', style: T.cuerpo(13, height: 1.35))),
+                                  valor(_rango(r)),
+                                ],
+                              ),
+                            ),
+                        if (tramos.length == 1)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Row(
+                              children: [
+                                SizedBox(width: 64, child: Text('Tarde', style: T.cuerpo(13, height: 1.35))),
+                                valor('Cerrado', cerrado: true),
+                              ],
+                            ),
+                          ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        SizedBox(
+                          width: 150,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                dia,
+                                style: T.cuerpo(15, color: C.cafe, w: FontWeight.w600, height: 1.3),
+                              ),
+                              if (i == grupoHoy) ...[const SizedBox(height: 5), hoyChip],
+                            ],
+                          ),
+                        ),
+                        if (tramos.isEmpty)
+                          Expanded(child: valor('Cerrado', cerrado: true))
+                        else ...[
+                          Expanded(child: valor(_rango(tramos[0]))),
+                          Expanded(child: tramos.length > 1 ? valor(_rango(tramos[1])) : valor('Cerrado', cerrado: true)),
+                        ],
+                      ],
+                    ),
+            ),
+          Container(height: 1, color: C.linea),
+        ];
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: filas);
+      },
+    );
+  }
+}
+
+class _ChipHoy extends StatelessWidget {
+  const _ChipHoy();
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+    decoration: BoxDecoration(color: C.cobre, borderRadius: BorderRadius.circular(2)),
+    child: Text('HOY', style: T.etiqueta(size: 9, color: C.cafe)),
+  );
 }
 
 class _Contacto extends StatelessWidget {
@@ -1830,7 +2058,7 @@ class _SeccionMapaState extends State<SeccionMapa> {
                 Text(Config.direccion, style: T.titulo(19, color: C.crema)),
                 Text(Config.ciudad, style: T.cuerpo(14.5, color: C.cremaSuave)),
                 const SizedBox(height: 10),
-                const EstadoAtencion(sobreOscuro: true),
+                const EstadoAtencion(sobreOscuro: true, conDetalle: true),
                 const SizedBox(height: 20),
                 Wrap(
                   spacing: 10,

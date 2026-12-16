@@ -82,7 +82,7 @@ String _hoja(Tramite t) {
     <div class="datos">
       <b>${_e(Config.direccion)}</b> · ${_e(Config.ciudad)}<br>
       WhatsApp <b>${_e(Config.whatsappVisible)}</b> · Teléfono ${_e(Config.telefonoVisible)}<br>
-      Lun. a vie. 9:00 – 13:00 y 14:30 – 18:00 · Sáb. 9:00 – 13:00
+      Lun. a vie. 9:00 a. m. – 1:00 p. m. y 2:30 – 6:00 p. m. · Sáb. 9:00 a. m. – 1:00 p. m.
     </div>
   </header>
   <div class="cat">${_e(t.cat.nombre)}</div>

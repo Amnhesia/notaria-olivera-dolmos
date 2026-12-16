@@ -11,7 +11,8 @@ Orden de la página:
 2. Trámites y requisitos: buscador y 62 trámites en 7 categorías. Cada trámite tiene
    "Consultar este trámite" (WhatsApp con el mensaje ya escrito) e "Imprimir requisitos",
    que abre una hoja con el logo y los requisitos lista para imprimir o guardar en PDF.
-3. Horario: horario semanal con aviso de "Abierto / Cerrado ahora" (hora de Perú).
+3. Horario en vivo (hora de Perú, se actualiza cada minuto): si está abierto, en refrigerio o cerrado,
+   cuándo cierra o vuelve a abrir, la línea del día con la hora actual y el horario de la semana.
 4. Ubicación: mapa de Google Maps con la notaría, puntos de interés cercanos y botón "Cómo llegar".
 5. Lo demás: carrusel de entidades, biografía del notario, preguntas frecuentes y pie de página.
 
@@ -35,6 +36,7 @@ El encabezado tiene un menú desplegable en "Trámites" con el catálogo de los 
 | Respuestas y palabras que entiende el asistente | `lib/asistente_logica.dart` |
 | Dudas generales y pasos de cada trámite (asistente) | `lib/asistente_conocimiento.dart` |
 | Preguntas frecuentes | `lib/config.dart` (`preguntasFrecuentes`) |
+| Horario de atención y feriados | `lib/config.dart` (`Horario.tramos`, `Horario.feriados`) |
 | Colores (paleta del brandboard) y tipografía Epilogue | `lib/theme.dart` |
 | Logo, isotipo, greca y sello | `assets/svg/`, `assets/img/` |
 | Textos de cada sección | `lib/sections.dart` |

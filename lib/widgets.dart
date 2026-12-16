@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_svg/flutter_svg.dart';
@@ -333,44 +334,126 @@ class Circulo extends StatelessWidget {
   );
 }
 
-/// Insignia "Abierto ahora / Cerrado ahora".
-class EstadoAtencion extends StatelessWidget {
-  const EstadoAtencion({super.key, this.sobreOscuro = false});
-  final bool sobreOscuro;
+/// Hora de Perú que avisa cada vez que cambia el minuto, para que el horario se vea siempre al día.
+class Reloj extends ChangeNotifier {
+  Reloj._();
+  static final instancia = Reloj._();
+
+  Timer? _timer;
+  int _minuto = -1;
+
   @override
-  Widget build(BuildContext context) {
-    final abierto = Horario.abierto;
-    final color = abierto
-        ? (sobreOscuro ? const Color(0xFF9CCB91) : C.verdeOsc)
-        : (sobreOscuro ? const Color(0xFFE8A598) : const Color(0xFFA2402E));
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _Punto(color: color, latir: abierto),
-        const SizedBox(width: 8),
-        Text(
-          abierto ? 'Abierto ahora' : 'Cerrado ahora',
-          style: T.cuerpo(13.5, color: color, w: FontWeight.w600, height: 1.3),
-        ),
-      ],
-    );
+  void addListener(VoidCallback listener) {
+    super.addListener(listener);
+    _timer ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      final m = DateTime.now().minute;
+      if (m != _minuto) {
+        _minuto = m;
+        notifyListeners();
+      }
+    });
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    super.removeListener(listener);
+    if (!hasListeners) {
+      _timer?.cancel();
+      _timer = null;
+      _minuto = -1;
+    }
   }
 }
 
-class _Punto extends StatefulWidget {
-  const _Punto({required this.color, required this.latir});
-  final Color color;
-  final bool latir;
+/// Color del estado de atención, sobre fondo claro u oscuro.
+Color colorAtencion(Atencion a, {bool sobreOscuro = false}) => switch (a) {
+  Atencion.abierto => sobreOscuro ? const Color(0xFF9CCB91) : C.verdeOsc,
+  Atencion.refrigerio => sobreOscuro ? C.cobre : C.cobreTexto,
+  Atencion.cerrado || Atencion.feriado => sobreOscuro ? const Color(0xFFE8A598) : const Color(0xFFA2402E),
+};
+
+/// Insignia "Abierto ahora / Cerrado ahora", que se actualiza sola.
+class EstadoAtencion extends StatelessWidget {
+  const EstadoAtencion({super.key, this.sobreOscuro = false, this.conDetalle = false, this.enLinea = false});
+  final bool sobreOscuro;
+
+  /// Agrega debajo cuándo cierra o cuándo abre.
+  final bool conDetalle;
+
+  /// Agrega al lado, en corto, cuándo cierra o cuándo abre: "Abierto ahora · cierra a la 1:00 p. m.".
+  final bool enLinea;
+
   @override
-  State<_Punto> createState() => _PuntoState();
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Reloj.instancia,
+    builder: (context, _) {
+      final e = Horario.estado();
+      final color = colorAtencion(e.atencion, sobreOscuro: sobreOscuro);
+      final texto = switch (e.atencion) {
+        Atencion.abierto => 'Abierto ahora',
+        Atencion.refrigerio => 'En refrigerio',
+        Atencion.cerrado => 'Cerrado ahora',
+        Atencion.feriado => 'Feriado: cerrado',
+      };
+      final insignia = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PuntoVivo(color: color, latir: e.abierto),
+          const SizedBox(width: 8),
+          Text(
+            texto,
+            style: T.cuerpo(13.5, color: color, w: FontWeight.w600, height: 1.3),
+          ),
+          if (enLinea)
+            Flexible(
+              child: Text(
+                ' · ${Horario.sinCortes(e.breve)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: T.cuerpo(13.5, color: sobreOscuro ? C.cremaSuave : C.cafeTexto, height: 1.3),
+              ),
+            ),
+        ],
+      );
+      if (!conDetalle) return insignia;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          insignia,
+          Padding(
+            padding: const EdgeInsets.only(left: 16, top: 2),
+            child: Text(Horario.sinCortes(e.detalle), style: T.cuerpo(13, color: sobreOscuro ? C.cremaSuave : C.cafeTexto, height: 1.4)),
+          ),
+        ],
+      );
+    },
+  );
 }
 
-class _PuntoState extends State<_Punto> with SingleTickerProviderStateMixin {
+/// Punto de color; si [latir], con un halo que se expande.
+class PuntoVivo extends StatefulWidget {
+  const PuntoVivo({super.key, required this.color, required this.latir, this.tam = 8});
+  final Color color;
+  final bool latir;
+  final double tam;
+  @override
+  State<PuntoVivo> createState() => _PuntoState();
+}
+
+class _PuntoState extends State<PuntoVivo> with SingleTickerProviderStateMixin {
   late final AnimationController a = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
   @override
   void initState() {
     super.initState();
     if (widget.latir) a.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant PuntoVivo anterior) {
+    super.didUpdateWidget(anterior);
+    if (widget.latir && !a.isAnimating) a.repeat();
+    if (!widget.latir && a.isAnimating) a.reset();
   }
 
   @override
@@ -383,8 +466,8 @@ class _PuntoState extends State<_Punto> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: a,
     builder: (_, _) => Container(
-      width: 8,
-      height: 8,
+      width: widget.tam,
+      height: widget.tam,
       decoration: BoxDecoration(
         color: widget.color,
         shape: BoxShape.circle,
