@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'asistente.dart';
 import 'config.dart';
 import 'models.dart';
 import 'sections.dart';
@@ -76,7 +77,15 @@ class _InicioState extends State<Inicio> {
           Future.delayed(const Duration(milliseconds: 250), () => ir(i));
         },
       ),
-      floatingActionButton: const _WhatsAppFlotante(),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          BotonAsistente(ir: ir),
+          const SizedBox(height: 14),
+          const _WhatsAppFlotante(),
+        ],
+      ),
       body: SingleChildScrollView(
         controller: scroll,
         child: Column(

@@ -1595,40 +1595,6 @@ class _Contacto extends StatelessWidget {
 // ═════════════════════════════ PREGUNTAS ═════════════════════════════
 class Preguntas extends StatelessWidget {
   const Preguntas({super.key});
-  static const _faq = [
-    (
-      '¿Cuánto cuesta mi trámite?',
-      'El costo depende del tipo de trámite, del valor del acto y del número de partes o páginas. Escríbanos por WhatsApp indicando su trámite y le daremos un presupuesto sin compromiso.',
-    ),
-    (
-      '¿Necesito sacar cita?',
-      'Para trámites simples como legalizaciones de firma o copias puede acercarse en nuestro horario de atención. Para escrituras, asuntos no contenciosos y constataciones le recomendamos coordinar previamente por WhatsApp.',
-    ),
-    (
-      '¿Puedo enviar mis documentos por WhatsApp para que los revisen?',
-      'Sí. Puede enviarnos fotos o archivos PDF de sus documentos para una revisión previa. Esto evita observaciones y viajes innecesarios. Para la firma deberá presentar los originales.',
-    ),
-    (
-      '¿Cuánto demora una escritura pública?',
-      'Depende del trámite y de que la documentación esté completa. Una vez firmada, la notaría emite el parte notarial para su inscripción en SUNARP. Le informaremos el plazo estimado al momento de su consulta.',
-    ),
-    (
-      '¿Ustedes redactan la minuta?',
-      'Sí, podemos orientarle en la elaboración de la minuta con la firma de abogado. Consúltenos para indicarle qué información necesitamos.',
-    ),
-    (
-      '¿Qué pasa si una de las partes no puede venir a firmar?',
-      'Puede otorgar un poder por escritura pública a favor de un apoderado, o coordinar con nosotros otra fecha. Consúltenos su caso particular.',
-    ),
-    (
-      '¿Qué medios de pago aceptan?',
-      'Consulte por WhatsApp los medios de pago disponibles. Recuerde que, por ley de bancarización, ciertas operaciones (como compraventas) deben acreditar el pago a través de entidades financieras.',
-    ),
-    (
-      '¿Atienden fuera del horario?',
-      'Los mensajes recibidos fuera del horario de atención se responden el siguiente día hábil. Para casos urgentes, escríbanos y evaluaremos su situación.',
-    ),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -1651,7 +1617,7 @@ class Preguntas extends StatelessWidget {
     final lista = Column(
       children: [
         Container(height: 1, color: C.linea),
-        for (final f in _faq) _Pregunta(p: f.$1, r: f.$2),
+        for (final f in preguntasFrecuentes) _Pregunta(p: f.$1, r: f.$2),
       ],
     );
     return Container(

@@ -15,6 +15,12 @@ Orden de la página:
 4. Ubicación: mapa de Google Maps con la notaría, puntos de interés cercanos y botón "Cómo llegar".
 5. Lo demás: carrusel de entidades, biografía del notario, preguntas frecuentes y pie de página.
 
+Asistente virtual (botón flotante sobre el de WhatsApp): responde al instante, sin servidor ni costo,
+con los datos de la propia web: requisitos de los trámites (entiende palabras comunes como "vender mi casa"
+o "herencia"), horario, ubicación, costos y preguntas frecuentes. Ofrece ver o imprimir los requisitos y,
+cuando hace falta, deriva a WhatsApp. La lógica está en `lib/asistente_logica.dart` y sus pruebas en
+`test/asistente_test.dart` (`flutter test`).
+
 El encabezado tiene un menú desplegable en "Trámites" con el catálogo de los más solicitados
 (se editan en `_destacados`, en `lib/main.dart`). Además hay un botón flotante de WhatsApp.
 
@@ -24,6 +30,8 @@ El encabezado tiene un menú desplegable en "Trámites" con el catálogo de los 
 |---|---|
 | Número de WhatsApp, dirección, mapa y puntos de interés | `lib/config.dart` |
 | Trámites y requisitos | `lib/tramites.dart` |
+| Respuestas y palabras que entiende el asistente | `lib/asistente_logica.dart` |
+| Preguntas frecuentes | `lib/config.dart` (`preguntasFrecuentes`) |
 | Colores (paleta del brandboard) y tipografía Epilogue | `lib/theme.dart` |
 | Logo, isotipo, greca y sello | `assets/svg/`, `assets/img/` |
 | Textos de cada sección | `lib/sections.dart` |
