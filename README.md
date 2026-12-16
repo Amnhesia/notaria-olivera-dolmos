@@ -19,7 +19,7 @@ Orden de la página:
    que muestra la Plaza de Armas del Cusco de noche, en video vertical) y pie de página.
 
 Videos de fondo: se usan con el reproductor oficial de YouTube (sin controles ni sonido, en bucle sobre un
-tramo elegido y con crédito a sus autores). Solo aparecen mientras se reproducen; si no cargan, o si el
+tramo elegido; el crédito a sus autores va en el pie de página). Solo aparecen mientras se reproducen; si no cargan, o si el
 visitante tiene activado "reducir movimiento" o el ahorro de datos, la página se ve igual que sin ellos.
 La lógica está en `web/fondo_video.js` y el widget en `lib/video_fondo.dart`.
 

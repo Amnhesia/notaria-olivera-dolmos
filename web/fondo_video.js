@@ -137,6 +137,9 @@
     var saliendo = false, primera = true, tReloj = 0;
     // Momento y posición en que empezó a reproducirse (para mostrarlo solo cuando avanza de verdad).
     var desde = 0, t0 = 0;
+    // Tras una pausa, YouTube muestra un instante su ícono de reproducir/pausar en el centro:
+    // el video se mantiene oculto hasta que ese ícono desaparece.
+    var reanudado = false, tPausa = 0;
 
     function mostrar(si) {
       capa.classList.toggle('on', si);
@@ -153,8 +156,10 @@
       var t = jugador.getCurrentTime();
       // Aparece cuando el video ya avanza (la primera vez, después de que se oculte el título).
       if (!capa.classList.contains('on')) {
-        if (enVista && desde && Date.now() - desde >= (primera ? o.espera || 600 : 500) && t - t0 >= 0.4) {
+        var espera = primera ? o.espera || 900 : reanudado ? 1800 : 700;
+        if (enVista && desde && Date.now() - desde >= espera && t - t0 >= 0.4) {
           primera = false;
+          reanudado = false;
           mostrar(true);
         }
         return;
@@ -195,7 +200,9 @@
               f.setAttribute('aria-hidden', 'true');
               f.setAttribute('title', 'Video decorativo de fondo');
               e.target.mute();
-              if (enVista && !document.hidden) e.target.playVideo(); else e.target.pauseVideo();
+              // Con autoplay ya arranca solo; llamar a playVideo de más mostraría el ícono.
+              var st = e.target.getPlayerState();
+              if (enVista && !document.hidden && st !== 1 && st !== 3) e.target.playVideo();
             },
             onStateChange: function (e) {
               if (e.data === 1) {
@@ -206,6 +213,7 @@
                 }
               } else if (e.data === 0 || e.data === 2) {
                 desde = 0;
+                reanudado = true;
                 mostrar(false);
                 if (e.data === 0) {
                   jugador.seekTo(o.inicio, true);
@@ -230,11 +238,16 @@
         return;
       }
       if (!listo) return;
+      clearTimeout(tPausa);
       if (ver) {
-        jugador.playVideo();
+        var st = jugador.getPlayerState();
+        if (st !== 1 && st !== 3) jugador.playVideo();
       } else {
+        // Primero se desvanece y luego se pausa, para que no se vea el ícono de pausa.
         mostrar(false);
-        jugador.pauseVideo();
+        tPausa = setTimeout(function () {
+          if (!(enVista && !document.hidden) && jugador) jugador.pauseVideo();
+        }, 1100);
       }
     }
 
@@ -247,6 +260,7 @@
 
     function limpiar() {
       clearInterval(tReloj);
+      clearTimeout(tPausa);
       io.disconnect();
       if (ro) ro.disconnect();
       document.removeEventListener('visibilitychange', actualizar);

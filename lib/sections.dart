@@ -47,8 +47,6 @@ class Portada extends StatelessWidget {
       zoom: 1.22,
       filtro: 'saturate(.72) sepia(.3) brightness(.8) contrast(1.05)',
       velo: 'radial-gradient(ellipse at 52% 46%, rgba(43,35,28,.62), rgba(43,35,28,.34) 72%)',
-      credito: 'Sicuani · video: ${Config.videoSicuani.autor}',
-      posCredito: 'lado',
       mascaras: esc
           ? const [
               'linear-gradient(to right, transparent 0%, rgba(0,0,0,.35) 16%, #000 38%)',
@@ -1174,39 +1172,6 @@ class _LogoEntidadState extends State<_LogoEntidad> {
 class Nosotros extends StatelessWidget {
   const Nosotros({super.key});
 
-  static const _servicios = [
-    (
-      Icons.verified_outlined,
-      'Fe pública',
-      'El notario da fe de la identidad de quienes firman, de su voluntad y de la legalidad de cada acto que autoriza.',
-    ),
-    (
-      Icons.account_balance_outlined,
-      'Listo para Registros Públicos',
-      'Preparamos escrituras y partes notariales en el formato que exige SUNARP, para que su inscripción no se demore.',
-    ),
-    (
-      Icons.fingerprint,
-      'Identidad verificada',
-      'Comprobamos la identidad de los otorgantes con consulta en línea a RENIEC, para prevenir suplantaciones y fraudes.',
-    ),
-    (
-      Icons.forum_outlined,
-      'Orientación previa',
-      'Revise aquí los requisitos y, si lo desea, envíenos sus documentos por WhatsApp para una revisión previa.',
-    ),
-    (
-      Icons.lock_outline_rounded,
-      'Confidencialidad',
-      'Sus datos y documentos se tratan con reserva, bajo el secreto profesional que la ley impone al notario.',
-    ),
-    (
-      Icons.inventory_2_outlined,
-      'Archivo y testimonios',
-      'Cada escritura queda guardada en el protocolo notarial. Puede pedir testimonios y copias certificadas cuando las necesite.',
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final esc = esEscritorio(context);
@@ -1291,51 +1256,6 @@ class Nosotros extends StatelessWidget {
       ),
     );
 
-    final servicios = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('LO QUE HACEMOS POR USTED', style: T.etiqueta(color: C.cobre)),
-        const SizedBox(height: 10),
-        Text(
-          'Un servicio notarial serio, claro y cercano',
-          style: T.titulo(m ? 22 : 28, color: C.crema, w: FontWeight.w400),
-        ),
-        const SizedBox(height: 34),
-        Grilla(
-          minAncho: 300,
-          maxCols: 3,
-          espacio: 0,
-          children: [
-            for (final s in _servicios)
-              Container(
-                padding: EdgeInsets.fromLTRB(0, 26, m ? 0 : 34, 30),
-                decoration: BoxDecoration(
-                  border: Border(top: BorderSide(color: C.crema.withValues(alpha: .16))),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: C.cobre.withValues(alpha: .55)),
-                      ),
-                      child: Icon(s.$1, color: C.cobre, size: 22),
-                    ),
-                    const SizedBox(height: 18),
-                    Text(s.$2, style: T.titulo(18.5, color: C.crema)),
-                    const SizedBox(height: 8),
-                    Text(s.$3, style: T.cuerpo(14.5, color: C.cremaSuave.withValues(alpha: .88), height: 1.65)),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-
     return Container(
       color: C.cafe,
       child: Column(
@@ -1357,8 +1277,6 @@ class Nosotros extends StatelessWidget {
                           ],
                         )
                       : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [historia, const SizedBox(height: 56), sello]),
-                  SizedBox(height: m ? 64 : 96),
-                  servicios,
                 ],
               ),
             ),
@@ -1931,9 +1849,7 @@ class _VentanaCusco extends StatelessWidget {
               zoom: 1.12,
               foco: const Offset(.5, .55),
               filtro: 'saturate(.88) sepia(.14) contrast(1.03)',
-              velo: 'linear-gradient(180deg, rgba(56,46,37,.06) 0%, rgba(56,46,37,.12) 55%, rgba(43,35,28,.78) 100%)',
-              credito: 'Plaza de Armas · Cusco\nvideo: ${Config.videoCusco.autor}',
-              colorCredito: 'rgba(239,224,199,.8)',
+              velo: 'linear-gradient(180deg, rgba(56,46,37,.06) 0%, rgba(56,46,37,.12) 60%, rgba(43,35,28,.4) 100%)',
             ),
           ),
         ],
@@ -2190,11 +2106,7 @@ class _SeccionMapaState extends State<SeccionMapa> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const EncabezadoSeccion(
-              etiqueta: 'Ubicación',
-              titulo: 'Encuéntrenos en Sicuani',
-              subtitulo: 'Vea la notaría y los lugares que suelen necesitarse para un trámite: municipalidad, SUNARP, RENIEC y banco.',
-            ),
+            const EncabezadoSeccion(etiqueta: 'Ubicación', titulo: 'Encuéntrenos en Sicuani'),
             const SizedBox(height: 52),
             if (esc)
               IntrinsicHeight(
@@ -2284,7 +2196,17 @@ class Pie extends StatelessWidget {
                         runSpacing: 8,
                         children: [for (var i = 0; i < secciones.length; i++) _EnlacePie(texto: secciones[i], onTap: () => ir(i + 1))],
                       ),
-                      Text('© ${DateTime.now().year} ${Config.nombre}', style: T.cuerpo(13, color: C.cremaSuave.withValues(alpha: .6))),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text('© ${DateTime.now().year} ${Config.nombre}', style: T.cuerpo(13, color: C.cremaSuave.withValues(alpha: .6))),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Videos de fondo: ${Config.videoSicuani.autor} y ${Config.videoCusco.autor} (YouTube)',
+                            style: T.cuerpo(11.5, color: C.cremaSuave.withValues(alpha: .4)),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ],
