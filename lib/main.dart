@@ -31,7 +31,7 @@ class _InicioState extends State<Inicio> {
   final scaffold = GlobalKey<ScaffoldState>();
   bool conSombra = false;
 
-  static const menu = ['Inicio', 'Trámites', 'Nosotros', 'Horario', 'Preguntas', 'Ubicación'];
+  static const menu = ['Inicio', 'Trámites', 'Horario', 'Ubicación', 'Nosotros', 'Preguntas'];
 
   @override
   void initState() {
@@ -81,17 +81,19 @@ class _InicioState extends State<Inicio> {
               key: claves[0],
               onVerTramites: () => ir(1),
               onBuscar: (q) {
+                // Se vacía primero para que la búsqueda se aplique aunque se repita la misma.
+                busqueda.value = '';
                 busqueda.value = q;
                 ir(1);
               },
             ),
             SeccionTramites(key: claves[1], busqueda: busqueda),
+            SeccionHorario(key: claves[2]),
+            SeccionMapa(key: claves[3]),
             const Entidades(),
-            Nosotros(key: claves[2]),
-            SeccionHorario(key: claves[3]),
-            Preguntas(key: claves[4]),
+            Nosotros(key: claves[4]),
+            Preguntas(key: claves[5]),
             const LlamadoFinal(),
-            SeccionMapa(key: claves[5]),
             Pie(ir: ir),
           ],
         ),

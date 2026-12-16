@@ -3,14 +3,17 @@
 Sitio web informativo en **Flutter Web** de la Notaría Jonathan Olivera Dolmos
 (Jirón Bolognesi 136, Sicuani - Canchis - Cusco).
 
-- Buscador y 62 trámites con sus requisitos, en 7 categorías.
-- Botón "Consultar este trámite" que abre WhatsApp con el mensaje ya escrito.
-- Horario semanal con aviso de "Abierto / Cerrado ahora" (hora de Perú).
-- Preguntas frecuentes.
-- Trayectoria y biografía del notario.
-- Carrusel de entidades (SUNARP, RENIEC, SUNAT, Migraciones, El Peruano, Colegio de Notarios).
-- Mapa de Google Maps con la notaría, puntos de interés cercanos y botón "Cómo llegar".
-- Botón flotante de WhatsApp.
+Orden de la página:
+
+1. Portada: el sello de la notaría en grande (con un anillo de texto que gira), el nombre,
+   el buscador, los trámites más consultados y los datos de contacto.
+2. Trámites y requisitos: buscador y 62 trámites en 7 categorías, cada uno con su botón
+   "Consultar este trámite" que abre WhatsApp con el mensaje ya escrito.
+3. Horario: horario semanal con aviso de "Abierto / Cerrado ahora" (hora de Perú).
+4. Ubicación: mapa de Google Maps con la notaría, puntos de interés cercanos y botón "Cómo llegar".
+5. Lo demás: carrusel de entidades, biografía del notario, preguntas frecuentes y pie de página.
+
+Además, un botón flotante de WhatsApp en toda la página.
 
 ## Cómo editar
 
