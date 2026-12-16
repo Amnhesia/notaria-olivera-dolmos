@@ -17,9 +17,11 @@ Orden de la página:
 
 Asistente virtual (botón flotante sobre el de WhatsApp): responde al instante, sin servidor ni costo,
 con los datos de la propia web: requisitos de los trámites (entiende palabras comunes como "vender mi casa"
-o "herencia"), horario, ubicación, costos y preguntas frecuentes. Ofrece ver o imprimir los requisitos y,
-cuando hace falta, deriva a WhatsApp. La lógica está en `lib/asistente_logica.dart` y sus pruebas en
-`test/asistente_test.dart` (`flutter test`).
+o "herencia" y tolera errores de tipeo), los pasos de cada trámite, horario, ubicación, costos, tasas
+registrales, impuestos y dudas frecuentes (firma, cónyuges, SUNARP, DNI, etc.). Ofrece ver o imprimir los
+requisitos y, cuando hace falta, deriva a WhatsApp. Por privacidad, nunca da datos personales del notario,
+del equipo ni de otras personas. La lógica está en `lib/asistente_logica.dart`, el conocimiento general y los
+pasos en `lib/asistente_conocimiento.dart`, y sus pruebas en `test/asistente_test.dart` (`flutter test`).
 
 El encabezado tiene un menú desplegable en "Trámites" con el catálogo de los más solicitados
 (se editan en `_destacados`, en `lib/main.dart`). Además hay un botón flotante de WhatsApp.
@@ -31,6 +33,7 @@ El encabezado tiene un menú desplegable en "Trámites" con el catálogo de los 
 | Número de WhatsApp, dirección, mapa y puntos de interés | `lib/config.dart` |
 | Trámites y requisitos | `lib/tramites.dart` |
 | Respuestas y palabras que entiende el asistente | `lib/asistente_logica.dart` |
+| Dudas generales y pasos de cada trámite (asistente) | `lib/asistente_conocimiento.dart` |
 | Preguntas frecuentes | `lib/config.dart` (`preguntasFrecuentes`) |
 | Colores (paleta del brandboard) y tipografía Epilogue | `lib/theme.dart` |
 | Logo, isotipo, greca y sello | `assets/svg/`, `assets/img/` |

@@ -282,7 +282,7 @@ class _TextoPortadaState extends State<_TextoPortada> {
         if (!muyBajo) ...[
           Text(
             'Atención notarial formal, confiable y cercana en Sicuani. '
-            'Revise los requisitos de su trámite y consúltenos por WhatsApp antes de venir.',
+            'Revise los requisitos de su trámite y, si tiene alguna duda, escríbanos por WhatsApp.',
             style: T.cuerpo(m ? 15.5 : 17, color: C.cremaSuave, height: 1.7),
           ),
         ],
@@ -556,12 +556,8 @@ class _SeccionTramitesState extends State<SeccionTramites> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const EncabezadoSeccion(
-              etiqueta: 'Trámites y requisitos',
-              titulo: '¿Qué trámite necesita realizar?',
-              subtitulo: 'Seleccione un trámite para ver sus requisitos y consultarlo por WhatsApp con el mensaje ya escrito.',
-            ),
-            const SizedBox(height: 56),
+            const EncabezadoSeccion(etiqueta: 'Trámites y requisitos', titulo: '¿Qué trámite necesita realizar?'),
+            const SizedBox(height: 48),
             Container(
               decoration: const BoxDecoration(
                 border: Border(bottom: BorderSide(color: C.linea)),
@@ -689,7 +685,7 @@ class _SeccionTramitesState extends State<SeccionTramites> {
                           const TextSpan(
                             text:
                                 'Los requisitos son referenciales y pueden variar según cada caso. '
-                                'La documentación será evaluada por la Notaría: confirme por WhatsApp los documentos y el costo antes de venir.',
+                                'La documentación será evaluada por la Notaría. Si tiene dudas sobre los documentos o el costo, escríbanos por WhatsApp.',
                           ),
                         ],
                       ),
@@ -1167,7 +1163,7 @@ class Nosotros extends StatelessWidget {
     (
       Icons.forum_outlined,
       'Orientación previa',
-      'Revise aquí los requisitos y envíenos sus documentos por WhatsApp antes de venir: le evitamos viajes innecesarios.',
+      'Revise aquí los requisitos y, si lo desea, envíenos sus documentos por WhatsApp para una revisión previa.',
     ),
     (
       Icons.lock_outline_rounded,
@@ -1726,10 +1722,7 @@ class LlamadoFinal extends StatelessWidget {
                           style: T.display(m ? 30 : 42, color: C.cafe, w: FontWeight.w400),
                         ),
                         const SizedBox(height: 10),
-                        Text(
-                          'Escríbanos y le orientamos antes de que venga a la notaría.',
-                          style: T.cuerpo(17, color: C.cafe.withValues(alpha: .85)),
-                        ),
+                        Text('Escríbanos y con gusto le orientamos.', style: T.cuerpo(17, color: C.cafe.withValues(alpha: .85))),
                       ],
                     ),
                   ),

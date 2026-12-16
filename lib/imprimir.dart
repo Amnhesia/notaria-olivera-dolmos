@@ -90,7 +90,7 @@ String _hoja(Tramite t) {
   <p class="desc">${_e(t.desc)}</p>
   <h2>REQUISITOS</h2>
   <ol>$requisitos</ol>
-  <div class="nota"><b>Importante.</b> ${nota}La documentación será evaluada por la Notaría; según su caso podrían requerirse datos o documentos adicionales. Antes de venir, consúltenos por WhatsApp al ${_e(Config.whatsappVisible)}.</div>
+  <div class="nota"><b>Importante.</b> ${nota}La documentación será evaluada por la Notaría; según su caso podrían requerirse datos o documentos adicionales. Si tiene dudas, escríbanos por WhatsApp al ${_e(Config.whatsappVisible)}.</div>
   <footer><span>Notaría Jonathan Olivera Dolmos · Sicuani - Canchis - Cusco</span><span>Impreso el $fecha</span></footer>
 </div>
 <script>

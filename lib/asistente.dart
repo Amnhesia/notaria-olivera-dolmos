@@ -380,26 +380,42 @@ class _BotonAsistenteState extends State<BotonAsistente> with SingleTickerProvid
                     Text.rich(_conNegrita(r.texto, estilo)),
                     if (r.lista.isNotEmpty) ...[
                       const SizedBox(height: 8),
-                      for (final l in r.lista)
+                      for (final (i, l) in r.lista.indexed)
                         Padding(
-                          padding: const EdgeInsets.only(top: 5),
+                          padding: EdgeInsets.only(top: r.numerada ? 8 : 5),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                width: 5,
-                                height: 5,
-                                margin: const EdgeInsets.only(top: 8, right: 10),
-                                decoration: const BoxDecoration(color: C.cobre, shape: BoxShape.circle),
-                              ),
+                              if (r.numerada)
+                                Container(
+                                  width: 22,
+                                  height: 22,
+                                  margin: const EdgeInsets.only(right: 10),
+                                  alignment: Alignment.center,
+                                  decoration: const BoxDecoration(color: C.cafe, shape: BoxShape.circle),
+                                  child: Text(
+                                    '${i + 1}',
+                                    style: T.cuerpo(11.5, color: C.cobre, height: 1).copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                )
+                              else
+                                Container(
+                                  width: 5,
+                                  height: 5,
+                                  margin: const EdgeInsets.only(top: 8, right: 10),
+                                  decoration: const BoxDecoration(color: C.cobre, shape: BoxShape.circle),
+                                ),
                               Expanded(
-                                child: Text(l, style: T.cuerpo(14, color: C.cafe, height: 1.45)),
+                                child: Padding(
+                                  padding: EdgeInsets.only(top: r.numerada ? 1 : 0),
+                                  child: Text.rich(_conNegrita(l, T.cuerpo(14, color: C.cafe, height: 1.45))),
+                                ),
                               ),
                             ],
                           ),
                         ),
                     ],
-                    if (r.pie != null) ...[const SizedBox(height: 8), Text(r.pie!, style: T.cuerpo(13.5, height: 1.5))],
+                    if (r.pie != null) ...[const SizedBox(height: 8), Text.rich(_conNegrita(r.pie!, T.cuerpo(13.5, height: 1.5)))],
                   ],
                 ),
               ),

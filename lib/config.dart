@@ -81,10 +81,6 @@ const preguntasFrecuentes = [
     'El costo depende del tipo de trámite, del valor del acto y del número de partes o páginas. Escríbanos por WhatsApp indicando su trámite y le daremos un presupuesto sin compromiso.',
   ),
   (
-    '¿Necesito sacar cita?',
-    'Para trámites simples como legalizaciones de firma o copias puede acercarse en nuestro horario de atención. Para escrituras, asuntos no contenciosos y constataciones le recomendamos coordinar previamente por WhatsApp.',
-  ),
-  (
     '¿Puedo enviar mis documentos por WhatsApp para que los revisen?',
     'Sí. Puede enviarnos fotos o archivos PDF de sus documentos para una revisión previa. Esto evita observaciones y viajes innecesarios. Para la firma deberá presentar los originales.',
   ),
