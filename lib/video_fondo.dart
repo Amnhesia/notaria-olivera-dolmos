@@ -26,6 +26,8 @@ class VideoFondo extends StatelessWidget {
     this.posCredito = 'abajo',
     this.colorCredito,
     this.retraso = 0,
+    this.espera,
+    this.altoMax = 720,
   });
 
   final VideoYoutube video;
@@ -49,6 +51,12 @@ class VideoFondo extends StatelessWidget {
   /// Milisegundos de espera antes de cargar el reproductor.
   final int retraso;
 
+  /// Milisegundos que espera, ya reproduciéndose, antes de aparecer (null: lo normal).
+  final int? espera;
+
+  /// Alto máximo (en píxeles reales) con que se dibuja el reproductor: menos es más rápido.
+  final int altoMax;
+
   String get _opciones => jsonEncode({
     'id': video.id,
     'inicio': video.inicio,
@@ -65,6 +73,8 @@ class VideoFondo extends StatelessWidget {
     'posCredito': posCredito,
     'colorCredito': ?colorCredito,
     'retraso': retraso,
+    'espera': ?espera,
+    'altoMax': altoMax,
   });
 
   @override

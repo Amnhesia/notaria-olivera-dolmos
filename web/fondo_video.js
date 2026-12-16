@@ -156,7 +156,9 @@
       var t = jugador.getCurrentTime();
       // Aparece cuando el video ya avanza (la primera vez, después de que se oculte el título).
       if (!capa.classList.contains('on')) {
-        var espera = primera ? o.espera || 900 : reanudado ? 1800 : 700;
+        // En pantallas táctiles YouTube tarda más en ocultar su ícono de reproducir/pausar.
+        var tactil = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        var espera = primera ? Math.max(o.espera || 900, tactil ? 2600 : 0) : reanudado ? (tactil ? 3200 : 1800) : 700;
         if (enVista && desde && Date.now() - desde >= espera && t - t0 >= 0.4) {
           primera = false;
           reanudado = false;

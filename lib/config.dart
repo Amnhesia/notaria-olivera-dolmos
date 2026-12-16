@@ -41,8 +41,8 @@ class Config {
 
   /// Videos decorativos de fondo (YouTube, con crédito a sus autores).
   /// [inicio] y [fin] (en segundos) marcan el tramo que se repite en bucle.
-  static const videoSicuani = VideoYoutube(id: 'vN0j_GSUDHk', inicio: 206, fin: 226, proporcion: 16 / 9, autor: 'JAIJO');
-  static const videoCusco = VideoYoutube(id: 'hLGwlkGMxyE', inicio: 1, fin: 15.5, proporcion: 9 / 16, autor: 'DRONE CAPOS');
+  static const videoSicuani = VideoYoutube(id: 'vN0j_GSUDHk', inicio: 12, fin: 141, proporcion: 16 / 9, autor: 'JAIJO');
+  static const videoCusco = VideoYoutube(id: 'hLGwlkGMxyE', inicio: 0, fin: 16.5, proporcion: 9 / 16, autor: 'DRONE CAPOS');
 }
 
 /// Video de YouTube usado como fondo decorativo.
