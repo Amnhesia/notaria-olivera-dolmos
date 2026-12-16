@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'config.dart';
+import 'imprimir.dart';
 import 'mapa_google.dart';
 import 'models.dart';
 import 'theme.dart';
@@ -15,19 +16,35 @@ double padSeccion(BuildContext c) => esMovil(c) ? 72 : 120;
 
 // ═════════════════════════════ PORTADA ═════════════════════════════
 /// Portada: el logo (sello) en grande, el nombre de la notaría y lo más útil para el visitante.
+/// Ocupa justo el alto de la pantalla para que la franja de datos se vea completa.
 class Portada extends StatelessWidget {
-  const Portada({super.key, required this.onBuscar, required this.onVerTramites});
+  const Portada({super.key, required this.scroll, required this.onBuscar, required this.onVerTramites});
+  final ScrollController scroll;
   final ValueChanged<String> onBuscar;
   final VoidCallback onVerTramites;
 
   @override
   Widget build(BuildContext context) {
     final m = esMovil(context);
-    final alto = MediaQuery.sizeOf(context).height;
-    final amplio = MediaQuery.sizeOf(context).width >= 1280;
+    final tam = MediaQuery.sizeOf(context);
+    final ancho = tam.width;
+    final amplio = ancho >= 1280;
     final esc = esEscritorio(context);
-    final sello = esc ? (amplio ? 460.0 : 380.0) : (m ? 270.0 : 340.0);
+    final bajo = tam.height < 820;
+    final muyBajo = esc && tam.height < 720;
+    final altoSello = muyBajo ? 300.0 : (esc ? (amplio ? (bajo ? 380.0 : 440.0) : (bajo ? 330.0 : 360.0)) : (m ? 210.0 : 260.0));
+    final anchoSello = altoSello * Marca.proporcionSello;
+    final hueco = amplio ? 64.0 : 40.0;
+    final pad = ancho < 600 ? 22.0 : 40.0;
+    final colTexto = math.min(ancho, 1200.0) - 2 * pad - hueco - anchoSello;
+    final sello = _SelloPortada(
+      alto: altoSello,
+      scroll: scroll,
+      // Al bajar, el sello se desliza hacia el otro lado y queda de fondo como decoración.
+      desplazamiento: esc ? -(anchoSello / 2 + hueco + colTexto * .5) : ancho * .36,
+    );
     return Container(
+      clipBehavior: Clip.hardEdge,
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -36,10 +53,11 @@ class Portada extends StatelessWidget {
           stops: [0, .55, 1],
         ),
       ),
-      constraints: BoxConstraints(minHeight: m ? 0 : math.max(720, alto - 80)),
+      constraints: BoxConstraints(minHeight: m ? 0 : tam.height - 88),
       child: Stack(
+        fit: StackFit.passthrough,
         children: [
-          // Fondo propio con los colores de la marca: trama de grecas y luz cobre detrás del sello.
+          // Fondo propio con los colores de la marca: trama de grecas y luz cobre.
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -57,21 +75,9 @@ class Portada extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
-                  center: esc ? const Alignment(.55, -.12) : const Alignment(0, -.78),
+                  center: esc ? const Alignment(.55, -.12) : const Alignment(0, -.8),
                   radius: esc ? .8 : 1,
-                  colors: [C.cobre.withValues(alpha: .26), C.cobre.withValues(alpha: 0)],
-                ),
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [C.cafe.withValues(alpha: 0), const Color(0xFF2B231C).withValues(alpha: .6)],
-                  stops: const [.6, 1],
+                  colors: [C.cobre.withValues(alpha: .2), C.cobre.withValues(alpha: 0)],
                 ),
               ),
             ),
@@ -79,29 +85,31 @@ class Portada extends StatelessWidget {
           const Positioned(left: 0, right: 0, top: 0, child: Greca(alto: 12, opacidad: .5)),
           Column(
             mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
+              const SizedBox.shrink(),
               Contenedor(
                 child: Padding(
-                  padding: EdgeInsets.only(top: m ? 36 : (esc ? 64 : 56), bottom: m ? 48 : 72),
+                  padding: EdgeInsets.symmetric(vertical: m ? 36 : (muyBajo ? 22 : (bajo ? 36 : 52))),
                   child: esc
+                      // Orden invertido para que el sello quede debajo del texto al desplazarse.
                       ? Row(
+                          textDirection: TextDirection.rtl,
                           children: [
+                            Aparecer(retraso: 200, child: sello),
+                            SizedBox(width: hueco),
                             Expanded(
                               child: Aparecer(
                                 child: _TextoPortada(onBuscar: onBuscar, onVerTramites: onVerTramites),
                               ),
                             ),
-                            SizedBox(width: amplio ? 64 : 40),
-                            Aparecer(retraso: 200, child: SelloGigante(diametro: sello)),
                           ],
                         )
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Aparecer(
-                              child: Center(child: SelloGigante(diametro: sello)),
-                            ),
-                            SizedBox(height: m ? 28 : 40),
+                            Aparecer(child: Center(child: sello)),
+                            SizedBox(height: m ? 26 : 36),
                             Aparecer(
                               retraso: 150,
                               child: _TextoPortada(onBuscar: onBuscar, onVerTramites: onVerTramites),
@@ -119,133 +127,74 @@ class Portada extends StatelessWidget {
   }
 }
 
-/// Sello de la notaría en grande, con un anillo de texto que gira despacio.
-class SelloGigante extends StatefulWidget {
-  const SelloGigante({super.key, required this.diametro});
-  final double diametro;
-  @override
-  State<SelloGigante> createState() => _SelloGiganteState();
-}
-
-class _SelloGiganteState extends State<SelloGigante> with SingleTickerProviderStateMixin {
-  late final AnimationController _giro = AnimationController(vsync: this, duration: const Duration(seconds: 120));
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Respeta la preferencia de "reducir movimiento" del sistema.
-    if (MediaQuery.of(context).disableAnimations) {
-      _giro.stop();
-    } else if (!_giro.isAnimating) {
-      _giro.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _giro.dispose();
-    super.dispose();
-  }
+/// Sello de la notaría en grande. Al bajar por la página se desliza con suavidad hacia el
+/// otro lado, crece un poco y se aclara hasta quedar como decoración de fondo.
+class _SelloPortada extends StatelessWidget {
+  const _SelloPortada({required this.alto, required this.scroll, required this.desplazamiento});
+  final double alto;
+  final ScrollController scroll;
+  final double desplazamiento;
 
   @override
   Widget build(BuildContext context) {
-    final d = widget.diametro;
-    return Semantics(
-      image: true,
-      label: 'Sello de la Notaría Jonathan Olivera Dolmos',
-      child: RepaintBoundary(
+    final vista = MediaQuery.sizeOf(context).height;
+    final quieto = MediaQuery.disableAnimationsOf(context);
+    final ancho = alto * Marca.proporcionSello;
+    final sello = IgnorePointer(
+      child: Semantics(
+        image: true,
+        label: 'Sello de la Notaría Jonathan Olivera Dolmos',
         child: SizedBox(
-          width: d,
-          height: d,
+          width: ancho,
+          height: alto,
           child: Stack(
+            clipBehavior: Clip.none,
             alignment: Alignment.center,
             children: [
-              Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [C.cobre.withValues(alpha: .20), C.cobre.withValues(alpha: .05), C.cobre.withValues(alpha: 0)],
-                    stops: const [0, .62, .86],
+              Positioned(
+                left: ancho / 2 - alto * .75,
+                top: -alto * .25,
+                width: alto * 1.5,
+                height: alto * 1.5,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      colors: [C.cobre.withValues(alpha: .24), C.cobre.withValues(alpha: .06), C.cobre.withValues(alpha: 0)],
+                      stops: const [0, .45, .7],
+                    ),
                   ),
                 ),
               ),
-              CustomPaint(
-                size: Size(d, d),
-                painter: _AnilloTexto(giro: _giro, corto: d < 380),
-              ),
-              Marca.sello(alto: d * .62),
+              Marca.sello(alto: alto),
             ],
           ),
         ),
       ),
     );
+    if (quieto) return sello;
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: scroll,
+        child: sello,
+        builder: (context, child) {
+          final off = scroll.hasClients ? scroll.offset : 0.0;
+          final t = (off / (vista * .8)).clamp(0.0, 1.0);
+          final e = Curves.easeInOutCubic.transform(t);
+          final f = Curves.easeOut.transform((t / .6).clamp(0.0, 1.0));
+          return Transform.translate(
+            offset: Offset(desplazamiento * e, off * .3),
+            child: Transform.rotate(
+              angle: -.12 * e,
+              child: Transform.scale(
+                scale: 1 + .3 * e,
+                child: Opacity(opacity: 1 - .88 * f, child: child),
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
-}
-
-class _AnilloTexto extends CustomPainter {
-  _AnilloTexto({required this.giro, required this.corto}) : super(repaint: giro);
-  final Animation<double> giro;
-  final bool corto;
-
-  static const _largo =
-      'NOTARÍA JONATHAN OLIVERA DOLMOS   ·   SICUANI · CANCHIS · CUSCO   ·   '
-      'TU TRANQUILIDAD, NUESTRA RESPONSABILIDAD   ·   ';
-  static const _breve = 'NOTARÍA JONATHAN OLIVERA DOLMOS   ·   SICUANI · CUSCO   ·   ';
-
-  List<TextPainter>? _letras;
-  double _tam = 0;
-
-  List<TextPainter> _medir(String texto, double fs) {
-    final estilo = T.etiqueta(color: C.cobre.withValues(alpha: .7), size: fs).copyWith(letterSpacing: 0);
-    return [
-      for (final ch in texto.split(''))
-        TextPainter(
-          text: TextSpan(text: ch, style: estilo),
-          textDirection: TextDirection.ltr,
-        )..layout(),
-    ];
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = size.width / 2;
-    final c = size.center(Offset.zero);
-    final linea = Paint()
-      ..style = PaintingStyle.stroke
-      ..color = C.cobre.withValues(alpha: .55);
-    canvas.drawCircle(c, r * .985, linea..strokeWidth = 1.2);
-    canvas.drawCircle(c, r * .875, linea..strokeWidth = .8);
-
-    final rt = r * .93;
-    if (_letras == null || _tam != size.width) {
-      _tam = size.width;
-      // El tamaño de letra se calcula para que el texto ocupe casi todo el anillo.
-      final texto = corto ? _breve : _largo;
-      final ancho10 = _medir(texto, 10).fold<double>(0, (a, l) => a + l.width);
-      final fs = (10 * 2 * math.pi * rt * .8 / ancho10).clamp(8.0, r * .085);
-      _letras = _medir(texto, fs);
-    }
-    final letras = _letras!;
-    final total = letras.fold<double>(0, (a, l) => a + l.width);
-    final espacio = (2 * math.pi * rt - total) / letras.length;
-
-    canvas.save();
-    canvas.translate(c.dx, c.dy);
-    canvas.rotate(giro.value * 2 * math.pi);
-    var ang = -math.pi / 2;
-    for (final l in letras) {
-      final th = ang + (l.width / 2) / rt;
-      canvas.save();
-      canvas.rotate(th + math.pi / 2);
-      l.paint(canvas, Offset(-l.width / 2, -rt - l.height / 2));
-      canvas.restore();
-      ang += (l.width + espacio) / rt;
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_AnilloTexto old) => old.corto != corto;
 }
 
 /// Arco (rectángulo con la parte superior en semicírculo), solo contorno.
@@ -280,7 +229,6 @@ class _TextoPortadaState extends State<_TextoPortada> {
     ('Sucesión intestada', 'sucesión intestada'),
     ('Constituir empresa', 'constitución'),
     ('Viaje de menores', 'viaje de menor'),
-    ('Carta notarial', 'carta notarial'),
   ];
   final ctrl = TextEditingController();
   @override
@@ -295,7 +243,12 @@ class _TextoPortadaState extends State<_TextoPortada> {
   Widget build(BuildContext context) {
     final m = esMovil(context);
     final ancho = MediaQuery.sizeOf(context).width;
-    final tit = m ? 46.0 : (ancho >= 1280 ? 74.0 : (ancho >= 1000 ? 58.0 : 66.0));
+    final altoVista = MediaQuery.sizeOf(context).height;
+    final bajo = altoVista < 820;
+    // En laptops de poca altura se omite el párrafo para que la franja de datos se vea completa.
+    final muyBajo = esEscritorio(context) && altoVista < 720;
+    final tit = m ? 42.0 : (muyBajo ? 54.0 : (ancho >= 1280 ? (bajo ? 66.0 : 76.0) : (ancho >= 1000 ? 60.0 : 64.0)));
+    final nombre = T.display(tit, color: C.crema, w: FontWeight.w700, height: 1.02).copyWith(letterSpacing: -tit * .035);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -318,36 +271,22 @@ class _TextoPortadaState extends State<_TextoPortada> {
           ],
         ),
         SizedBox(height: m ? 16 : 22),
-        Text('Jonathan', style: T.display(tit, color: C.crema, height: 1.02)),
+        Text('Jonathan', style: nombre),
         ShaderMask(
           blendMode: BlendMode.srcIn,
           shaderCallback: (r) =>
               const LinearGradient(colors: [Color(0xFFF4D3A2), C.cobre, Color(0xFFE9AE6E)], stops: [0, .6, 1]).createShader(r),
-          child: Text(
-            'Olivera Dolmos',
-            style: T.display(tit, color: Colors.white, italic: true, w: FontWeight.w300, height: 1.08),
-          ),
+          child: Text('Olivera Dolmos', style: nombre.copyWith(color: Colors.white, height: 1.06)),
         ),
         SizedBox(height: m ? 20 : 26),
-        Row(
-          children: [
-            const Greca(alto: 10, ancho: 74),
-            const SizedBox(width: 16),
-            Flexible(
-              child: Text(
-                'Tu tranquilidad, nuestra responsabilidad',
-                style: T.cuerpo(m ? 16 : 18, color: C.cobre, italic: true, height: 1.3),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 22),
-        Text(
-          'Atención notarial formal, confiable y cercana en Sicuani. '
-          'Revise los requisitos de su trámite y consúltenos por WhatsApp antes de venir.',
-          style: T.cuerpo(m ? 15.5 : 17, color: C.cremaSuave, height: 1.7),
-        ),
-        const SizedBox(height: 36),
+        if (!muyBajo) ...[
+          Text(
+            'Atención notarial formal, confiable y cercana en Sicuani. '
+            'Revise los requisitos de su trámite y consúltenos por WhatsApp antes de venir.',
+            style: T.cuerpo(m ? 15.5 : 17, color: C.cremaSuave, height: 1.7),
+          ),
+        ],
+        SizedBox(height: muyBajo ? 20 : (bajo ? 24 : 32)),
         Container(
           height: 60,
           padding: const EdgeInsets.fromLTRB(20, 6, 6, 6),
@@ -391,7 +330,7 @@ class _TextoPortadaState extends State<_TextoPortada> {
             for (final (texto, consulta) in _masConsultados) _Atajo(texto: texto, onTap: () => widget.onBuscar(consulta)),
           ],
         ),
-        const SizedBox(height: 28),
+        SizedBox(height: bajo ? 20 : 26),
         Wrap(
           spacing: 14,
           runSpacing: 12,
@@ -453,13 +392,14 @@ class _FranjaDatos extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final esc = esEscritorio(context);
+    final angosto = MediaQuery.sizeOf(context).width < 1280;
     final items = [
       _DatoFranja(icon: Icons.location_on_outlined, titulo: Config.direccion, sub: Config.ciudad),
       const _DatoFranja(
         icon: Icons.schedule_outlined,
-        titulo: 'Lun. a vie. 9:00 – 13:00 · 14:30 – 18:00',
+        titulo: 'Lun. a vie. 9:00–13:00 · 14:30–18:00',
         sub: 'Sábados 9:00 – 13:00',
-        extra: Padding(padding: EdgeInsets.only(top: 6), child: EstadoAtencion(sobreOscuro: true)),
+        extra: EstadoAtencion(sobreOscuro: true),
       ),
       _DatoFranja(
         iconWidget: const WaIcon(color: C.cobre, size: 21),
@@ -475,14 +415,18 @@ class _FranjaDatos extends StatelessWidget {
       ),
       child: Contenedor(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 26),
+          padding: const EdgeInsets.symmetric(vertical: 22),
           child: esc
               ? IntrinsicHeight(
                   child: Row(
                     children: [
                       for (var i = 0; i < items.length; i++) ...[
                         if (i > 0)
-                          Container(width: 1, margin: const EdgeInsets.symmetric(horizontal: 32), color: C.crema.withValues(alpha: .15)),
+                          Container(
+                            width: 1,
+                            margin: EdgeInsets.symmetric(horizontal: angosto ? 18 : 32),
+                            color: C.crema.withValues(alpha: .15),
+                          ),
                         Expanded(child: items[i]),
                       ],
                     ],
@@ -523,10 +467,16 @@ class _DatoFranja extends StatelessWidget {
             children: [
               Text(
                 titulo,
-                style: T.cuerpo(15.5, color: C.crema, w: FontWeight.w500, height: 1.4),
+                style: T.cuerpo(MediaQuery.sizeOf(context).width < 1280 ? 14.5 : 15.5, color: C.crema, w: FontWeight.w500, height: 1.4),
               ),
-              Text(sub, style: T.cuerpo(14, color: C.cremaSuave.withValues(alpha: .85), height: 1.5)),
-              ?extra,
+              Wrap(
+                spacing: 14,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(sub, style: T.cuerpo(14, color: C.cremaSuave.withValues(alpha: .85), height: 1.5)),
+                  ?extra,
+                ],
+              ),
             ],
           ),
         ),
@@ -944,6 +894,11 @@ class _DialogoTramite extends StatelessWidget {
                               ),
                             ),
                             IconButton(
+                              tooltip: 'Imprimir requisitos',
+                              onPressed: () => imprimirTramite(t),
+                              icon: const Icon(Icons.print_outlined, color: C.crema),
+                            ),
+                            IconButton(
                               tooltip: 'Cerrar',
                               onPressed: () => Navigator.of(context).pop(),
                               icon: const Icon(Icons.close_rounded, color: C.crema),
@@ -1029,7 +984,12 @@ class _DialogoTramite extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            Boton(texto: 'Cerrar', estilo: EstiloBoton.bordeOscuro, onTap: () => Navigator.of(context).pop()),
+                            Boton(
+                              texto: 'Imprimir requisitos',
+                              estilo: EstiloBoton.bordeOscuro,
+                              icon: Icons.print_outlined,
+                              onTap: () => imprimirTramite(t),
+                            ),
                           ],
                         ),
                       ],

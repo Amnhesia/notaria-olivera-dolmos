@@ -32,6 +32,9 @@ class Marca {
     colorFilter: color == null ? null : ColorFilter.mode(color, BlendMode.srcIn),
   );
 
+  /// Ancho / alto de las imágenes del sello (906 × 1018 px).
+  static const proporcionSello = 906 / 1018;
+
   static Widget sello({double alto = 320, bool crema = false, double opacidad = 1}) => Opacity(
     opacity: opacidad,
     child: Image.asset(

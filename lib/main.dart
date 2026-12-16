@@ -1,8 +1,13 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'config.dart';
+import 'models.dart';
 import 'sections.dart';
 import 'theme.dart';
+import 'tramites.dart';
 import 'widgets.dart';
 
 void main() => runApp(const NotariaApp());
@@ -79,6 +84,7 @@ class _InicioState extends State<Inicio> {
           children: [
             Portada(
               key: claves[0],
+              scroll: scroll,
               onVerTramites: () => ir(1),
               onBuscar: (q) {
                 // Se vacía primero para que la búsqueda se aplique aunque se repita la misma.
@@ -112,7 +118,7 @@ class _Barra extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = esMovil(context);
-    final escritorio = MediaQuery.sizeOf(context).width >= 1080;
+    final escritorio = MediaQuery.sizeOf(context).width >= 1200;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       decoration: BoxDecoration(
@@ -132,13 +138,19 @@ class _Barra extends StatelessWidget {
                   cursor: SystemMouseCursors.click,
                   child: GestureDetector(
                     onTap: () => ir(0),
-                    child: Marca.logo(claro: true, alto: m ? 46 : 58),
+                    child: Marca.logo(claro: true, alto: m ? 46 : 56),
                   ),
                 ),
                 const Spacer(),
                 if (escritorio) ...[
-                  for (var i = 0; i < menu.length; i++) _EnlaceNav(texto: menu[i], onTap: () => ir(i)),
-                  const SizedBox(width: 18),
+                  for (var i = 0; i < menu.length; i++)
+                    if (i == 1) _MenuTramites(texto: menu[i], verTodo: () => ir(1)) else _EnlaceNav(texto: menu[i], onTap: () => ir(i)),
+                  Container(
+                    width: 1,
+                    height: 30,
+                    margin: const EdgeInsets.only(left: 14, right: 22),
+                    color: C.crema.withValues(alpha: .18),
+                  ),
                   Boton(texto: 'Escríbanos', compacto: true, onTap: () => abrir(whatsappUri(Config.mensajeGeneral))),
                 ] else
                   IconButton(
@@ -154,6 +166,8 @@ class _Barra extends StatelessWidget {
     );
   }
 }
+
+TextStyle _estiloNav(bool activo) => T.etiqueta(color: activo ? C.cobre : C.crema, size: 12).copyWith(letterSpacing: 12 * .2);
 
 class _EnlaceNav extends StatefulWidget {
   const _EnlaceNav({required this.texto, required this.onTap});
@@ -173,16 +187,288 @@ class _EnlaceNavState extends State<_EnlaceNav> {
     child: GestureDetector(
       onTap: widget.onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 7),
+            Text(widget.texto.toUpperCase(), style: _estiloNav(h)),
+            const SizedBox(height: 6),
+            AnimatedContainer(duration: const Duration(milliseconds: 200), height: 1, width: h ? 22 : 0, color: C.cobre),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// "Trámites" en el menú: al pasar el mouse abre el catálogo con los trámites más solicitados.
+class _MenuTramites extends StatefulWidget {
+  const _MenuTramites({required this.texto, required this.verTodo});
+  final String texto;
+  final VoidCallback verTodo;
+  @override
+  State<_MenuTramites> createState() => _MenuTramitesState();
+}
+
+class _MenuTramitesState extends State<_MenuTramites> with SingleTickerProviderStateMixin {
+  static const _destacados = [
+    'Compraventa de inmueble',
+    'Donación de bien inmueble',
+    'Anticipo de legítima',
+    'Constitución de sociedades',
+    'Constitución de asociación',
+    'Transferencia vehicular',
+    'Sucesión intestada',
+    'Testamento',
+    'Poder por escritura pública',
+    'Viaje de menor al exterior',
+  ];
+  final _portal = OverlayPortalController();
+  final _grupo = Object();
+  late final _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 220));
+  Timer? _cierre;
+  bool _abierto = false;
+
+  void _abrir() {
+    _cierre?.cancel();
+    if (!_portal.isShowing) _portal.show();
+    _anim.forward();
+    if (!_abierto) setState(() => _abierto = true);
+  }
+
+  void _cerrarLuego() {
+    _cierre?.cancel();
+    _cierre = Timer(const Duration(milliseconds: 200), _cerrar);
+  }
+
+  void _cerrar() {
+    _cierre?.cancel();
+    if (!mounted) return;
+    if (_abierto) setState(() => _abierto = false);
+    _anim.reverse().whenComplete(() {
+      if (mounted && _anim.isDismissed) _portal.hide();
+    });
+  }
+
+  @override
+  void dispose() {
+    _cierre?.cancel();
+    _anim.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return OverlayPortal(
+      controller: _portal,
+      overlayChildBuilder: _panel,
+      child: TapRegion(
+        groupId: _grupo,
+        onTapOutside: (_) => _cerrar(),
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => _abrir(),
+          onExit: (_) => _cerrarLuego(),
+          child: GestureDetector(
+            onTap: () => _abierto ? _cerrar() : _abrir(),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              height: 87,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              color: _abierto ? C.crema.withValues(alpha: .07) : Colors.transparent,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(widget.texto.toUpperCase(), style: _estiloNav(_abierto)),
+                  const SizedBox(width: 4),
+                  AnimatedRotation(
+                    turns: _abierto ? .5 : 0,
+                    duration: const Duration(milliseconds: 220),
+                    child: Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: _abierto ? C.cobre : C.crema),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _panel(BuildContext context) {
+    final w = MediaQuery.sizeOf(context).width;
+    final derecha = (w - math.min(w, 1280.0)) / 2 + 40;
+    final lista = [for (final t in _destacados) ...tramites.where((x) => x.titulo == t)];
+    final c = CurvedAnimation(parent: _anim, curve: Curves.easeOutCubic);
+    return Positioned(
+      top: 86,
+      right: derecha,
+      width: math.min(900.0, w - 2 * derecha),
+      child: FadeTransition(
+        opacity: c,
+        child: SlideTransition(
+          position: Tween(begin: const Offset(0, -.03), end: Offset.zero).animate(c),
+          child: TapRegion(
+            groupId: _grupo,
+            child: MouseRegion(
+              onEnter: (_) => _abrir(),
+              onExit: (_) => _cerrarLuego(),
+              child: Container(
+                padding: const EdgeInsets.all(26),
+                decoration: BoxDecoration(
+                  color: C.papel,
+                  border: const Border(top: BorderSide(color: C.cobre, width: 2)),
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .28), blurRadius: 40, offset: const Offset(0, 18))],
+                ),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        width: 250,
+                        padding: const EdgeInsets.all(26),
+                        decoration: BoxDecoration(
+                          color: C.fondo,
+                          border: Border.all(color: C.linea),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Marca.isotipo(alto: 42, color: C.cobre),
+                            const SizedBox(height: 18),
+                            Text('Catálogo de trámites', style: T.display(25, w: FontWeight.w700, height: 1.12)),
+                            const SizedBox(height: 10),
+                            Text(
+                              'Los trámites más solicitados en la notaría. Revise sus requisitos, imprímalos o consúltelos por WhatsApp.',
+                              style: T.cuerpo(13.5, height: 1.6),
+                            ),
+                            const Spacer(),
+                            const SizedBox(height: 18),
+                            _ItemCatalogo(
+                              texto: 'Ver los ${tramites.length} trámites',
+                              onTap: () {
+                                _cerrar();
+                                widget.verTodo();
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 22),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < lista.length; i += 2)
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  for (final t in lista.skip(i).take(2))
+                                    Expanded(
+                                      child: _ItemMenu(
+                                        t: t,
+                                        onTap: () {
+                                          _cerrar();
+                                          mostrarTramite(context, t);
+                                        },
+                                      ),
+                                    ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ItemMenu extends StatefulWidget {
+  const _ItemMenu({required this.t, required this.onTap});
+  final Tramite t;
+  final VoidCallback onTap;
+  @override
+  State<_ItemMenu> createState() => _ItemMenuState();
+}
+
+class _ItemMenuState extends State<_ItemMenu> {
+  bool h = false;
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    cursor: SystemMouseCursors.click,
+    onEnter: (_) => setState(() => h = true),
+    onExit: (_) => setState(() => h = false),
+    child: GestureDetector(
+      onTap: widget.onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        color: h ? C.fondo : Colors.transparent,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(Icons.description_outlined, size: 20, color: h ? C.cobreTexto : C.cobre),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.t.titulo.toUpperCase(),
+                    style: T.etiqueta(color: h ? C.cobreTexto : C.cafe, size: 12).copyWith(letterSpacing: 12 * .08, height: 1.35),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(widget.t.cat.nombre, style: T.cuerpo(12.5, height: 1.3)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _ItemCatalogo extends StatefulWidget {
+  const _ItemCatalogo({required this.texto, required this.onTap});
+  final String texto;
+  final VoidCallback onTap;
+  @override
+  State<_ItemCatalogo> createState() => _ItemCatalogoState();
+}
+
+class _ItemCatalogoState extends State<_ItemCatalogo> {
+  bool h = false;
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    cursor: SystemMouseCursors.click,
+    onEnter: (_) => setState(() => h = true),
+    onExit: (_) => setState(() => h = false),
+    child: GestureDetector(
+      onTap: widget.onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        color: h ? C.cobre : C.cafe,
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               widget.texto,
-              style: T.cuerpo(14.5, color: h ? C.cobre : C.crema, w: FontWeight.w400, height: 1.2),
+              style: T.cuerpo(13.5, color: h ? C.cafe : C.crema, w: FontWeight.w600, height: 1.2),
             ),
-            const SizedBox(height: 6),
-            AnimatedContainer(duration: const Duration(milliseconds: 200), height: 1, width: h ? 22 : 0, color: C.cobre),
+            const SizedBox(width: 8),
+            Icon(Icons.arrow_forward_rounded, size: 16, color: h ? C.cafe : C.cobre),
           ],
         ),
       ),
