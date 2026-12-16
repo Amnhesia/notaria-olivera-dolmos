@@ -25,12 +25,20 @@ class Portada extends StatelessWidget {
     final alto = MediaQuery.sizeOf(context).height;
     final amplio = MediaQuery.sizeOf(context).width >= 1280;
     final esc = esEscritorio(context);
+    final ancho = MediaQuery.sizeOf(context).width;
     return Container(
-      color: C.cafe,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF4A3A2B), C.cafe, Color(0xFF2B231C)],
+          stops: [0, .55, 1],
+        ),
+      ),
       constraints: BoxConstraints(minHeight: m ? 0 : math.max(720, alto - 80)),
       child: Stack(
         children: [
-          // Fondo propio con los colores de la marca: café, trama de grecas y brillo cobre.
+          // Fondo propio con los colores de la marca: trama de grecas, luz cobre y sello gigante.
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -38,7 +46,7 @@ class Portada extends StatelessWidget {
                   image: const AssetImage('assets/img/trama.png'),
                   repeat: ImageRepeat.repeat,
                   scale: 2,
-                  opacity: .035,
+                  opacity: .04,
                   filterQuality: FilterQuality.medium,
                 ),
               ),
@@ -48,10 +56,46 @@ class Portada extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
-                  center: m ? const Alignment(1.1, -.9) : const Alignment(.62, -.15),
-                  radius: m ? 1.1 : .75,
-                  colors: [C.cobre.withValues(alpha: .20), C.cobre.withValues(alpha: 0)],
+                  center: m ? const Alignment(1.1, -.9) : const Alignment(.6, -.2),
+                  radius: m ? 1.1 : .85,
+                  colors: [C.cobre.withValues(alpha: .30), C.cobre.withValues(alpha: 0)],
                 ),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: LayoutBuilder(
+                builder: (context, cons) {
+                  final caja = math.min(ancho, 1200.0);
+                  final pad = ancho < 600 ? 22.0 : 40.0;
+                  final izquierda = (ancho - caja) / 2 + pad;
+                  final double d, cx, cy;
+                  if (esc) {
+                    final hueco = amplio ? 64.0 : 40.0;
+                    final colTexto = caja - 2 * pad - hueco - (amplio ? 450 : 400);
+                    cx = izquierda + colTexto * .42;
+                    // El anillo no debe cruzar hacia la columna de la trayectoria.
+                    final radioMax = izquierda + colTexto + hueco * .5 - cx;
+                    d = math.min(math.min(cons.maxHeight * .96, 2 * radioMax), 860);
+                    cy = (cons.maxHeight - 110) / 2 + 8;
+                  } else {
+                    d = m ? 520 : 640;
+                    cx = ancho * .9;
+                    cy = m ? 250 : 320;
+                  }
+                  return Stack(
+                    children: [
+                      Positioned(
+                        left: cx - d / 2,
+                        top: cy - d / 2,
+                        width: d,
+                        height: d,
+                        child: SelloGigante(diametro: d, tenue: !esc),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -61,8 +105,8 @@ class Portada extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [C.cafe.withValues(alpha: 0), const Color(0xFF2B231C).withValues(alpha: .85)],
-                  stops: const [.5, 1],
+                  colors: [C.cafe.withValues(alpha: 0), const Color(0xFF2B231C).withValues(alpha: .6)],
+                  stops: const [.6, 1],
                 ),
               ),
             ),
@@ -108,6 +152,132 @@ class Portada extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Sello de la notaría en grande, de fondo, con un anillo de texto que gira despacio.
+class SelloGigante extends StatefulWidget {
+  const SelloGigante({super.key, required this.diametro, this.tenue = false});
+  final double diametro;
+  final bool tenue;
+  @override
+  State<SelloGigante> createState() => _SelloGiganteState();
+}
+
+class _SelloGiganteState extends State<SelloGigante> with SingleTickerProviderStateMixin {
+  late final AnimationController _giro = AnimationController(vsync: this, duration: const Duration(seconds: 140));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Respeta la preferencia de "reducir movimiento" del sistema.
+    if (MediaQuery.of(context).disableAnimations) {
+      _giro.stop();
+    } else if (!_giro.isAnimating) {
+      _giro.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _giro.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.diametro;
+    final t = widget.tenue;
+    return RepaintBoundary(
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: d,
+            height: d,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  C.cobre.withValues(alpha: t ? .08 : .14),
+                  C.cobre.withValues(alpha: 0),
+                ],
+                stops: const [0, .72],
+              ),
+            ),
+          ),
+          CustomPaint(
+            size: Size(d, d),
+            painter: _AnilloTexto(giro: _giro, alfa: t ? .16 : .32),
+          ),
+          Marca.sello(alto: d * .64, opacidad: t ? .07 : .11),
+        ],
+      ),
+    );
+  }
+}
+
+class _AnilloTexto extends CustomPainter {
+  _AnilloTexto({required this.giro, required this.alfa}) : super(repaint: giro);
+  final Animation<double> giro;
+  final double alfa;
+
+  static const _texto =
+      'NOTARÍA JONATHAN OLIVERA DOLMOS   ·   SICUANI · CANCHIS · CUSCO   ·   '
+      'TU TRANQUILIDAD, NUESTRA RESPONSABILIDAD   ·   ';
+
+  List<TextPainter>? _letras;
+  double _tam = 0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = size.width / 2;
+    final c = size.center(Offset.zero);
+    final linea = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = C.cobre.withValues(alpha: alfa * .8);
+    canvas.drawCircle(c, r * .985, linea);
+    canvas.drawCircle(c, r * .875, linea);
+
+    final rt = r * .93;
+    if (_letras == null || _tam != size.width) {
+      _tam = size.width;
+      final fs = (r * .042).clamp(10.0, 17.0);
+      final estilo = T
+          .etiqueta(
+            color: C.cobre.withValues(alpha: alfa),
+            size: fs,
+          )
+          .copyWith(letterSpacing: 0);
+      _letras = [
+        for (final ch in _texto.split(''))
+          TextPainter(
+            text: TextSpan(text: ch, style: estilo),
+            textDirection: TextDirection.ltr,
+          )..layout(),
+      ];
+    }
+    final letras = _letras!;
+    final total = letras.fold<double>(0, (a, l) => a + l.width);
+    final espacio = (2 * math.pi * rt - total) / letras.length;
+
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(giro.value * 2 * math.pi);
+    var ang = -math.pi / 2;
+    for (final l in letras) {
+      final th = ang + (l.width / 2) / rt;
+      canvas.save();
+      canvas.rotate(th + math.pi / 2);
+      l.paint(canvas, Offset(-l.width / 2, -rt - l.height / 2));
+      canvas.restore();
+      ang += (l.width + espacio) / rt;
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_AnilloTexto old) => old.alfa != alfa;
 }
 
 /// Trayectoria del notario (datos de su currículum): retrato en arco y hitos.
@@ -350,9 +520,14 @@ class _TextoPortadaState extends State<_TextoPortada> {
         ),
         SizedBox(height: m ? 26 : 34),
         Text('Jonathan', style: T.display(tit, color: C.crema, height: 1.02)),
-        Text(
-          'Olivera Dolmos',
-          style: T.display(tit, color: C.crema, italic: true, w: FontWeight.w200, height: 1.08),
+        ShaderMask(
+          blendMode: BlendMode.srcIn,
+          shaderCallback: (r) =>
+              const LinearGradient(colors: [Color(0xFFF4D3A2), C.cobre, Color(0xFFE9AE6E)], stops: [0, .6, 1]).createShader(r),
+          child: Text(
+            'Olivera Dolmos',
+            style: T.display(tit, color: Colors.white, italic: true, w: FontWeight.w300, height: 1.08),
+          ),
         ),
         SizedBox(height: m ? 24 : 30),
         Row(
