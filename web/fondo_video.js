@@ -1,0 +1,244 @@
+// Videos decorativos de fondo con el reproductor oficial de YouTube: sin controles,
+// sin sonido y en bucle sobre el tramo elegido, con recorte tipo "cover", velo de
+// color de la marca y bordes difuminados. Solo se muestran mientras se reproducen:
+// si el video no carga (sin conexión, ahorro de datos, movimiento reducido), la
+// página se ve igual que sin él.
+(function () {
+  'use strict';
+
+  var CSS =
+    '.vf{position:relative;width:100%;height:100%;overflow:hidden;pointer-events:none}' +
+    '.vf *{pointer-events:none}' +
+    '.vf-marco{position:absolute;inset:0;overflow:hidden}' +
+    '.vf-capa{position:absolute;left:0;top:0;opacity:0;transition:opacity .9s ease}' +
+    '.vf-capa.on{opacity:1;transition-duration:1.8s}' +
+    '.vf-capa iframe{position:absolute;inset:0;width:100%;height:100%;border:0}' +
+    '.vf-velo{position:absolute;inset:0}' +
+    '.vf-credito{position:absolute;font:500 10px/1.6 "Helvetica Neue",Helvetica,Arial,sans-serif;' +
+    'letter-spacing:.22em;text-transform:uppercase;white-space:pre;opacity:0;transition:opacity 1.4s ease}' +
+    '.vf.on .vf-credito{opacity:1}' +
+    '.vf-credito.lado{right:18px;top:50%;writing-mode:vertical-rl;transform:translateY(-50%) rotate(180deg)}' +
+    '.vf-credito.abajo{left:0;right:0;bottom:18px;text-align:center}';
+
+  var estilo = false;
+  function ponerEstilo() {
+    if (estilo) return;
+    estilo = true;
+    var s = document.createElement('style');
+    s.textContent = CSS;
+    document.head.appendChild(s);
+  }
+
+  // Carga única de la API del reproductor de YouTube.
+  var cola = [];
+  var api = 0; // 0: sin cargar, 1: cargando, 2: lista
+  function conApi(f) {
+    if (api === 2) return f();
+    cola.push(f);
+    if (api === 1) return;
+    api = 1;
+    var previo = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function () {
+      api = 2;
+      if (typeof previo === 'function') previo();
+      cola.splice(0).forEach(function (g) {
+        try { g(); } catch (e) { /* sin video */ }
+      });
+    };
+    var s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    s.async = true;
+    document.head.appendChild(s);
+  }
+
+  function sinMovimiento() {
+    var c = navigator.connection;
+    var reducido = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return reducido || !!(c && c.saveData);
+  }
+
+  /**
+   * caja: elemento contenedor (lo crea Flutter con HtmlElementView).
+   * json: { id, inicio, fin, proporcion, zoom, focoX, focoY, mascaras[], arco,
+   *         filtro, velo, credito, posCredito, colorCredito, espera, retraso }
+   */
+  window.videoFondo = function (caja, json) {
+    var o = JSON.parse(json);
+    if (sinMovimiento() || typeof IntersectionObserver === 'undefined') return;
+    ponerEstilo();
+    caja.classList.add('vf');
+    caja.setAttribute('aria-hidden', 'true');
+    caja.dataset.estado = 'espera';
+    if (o.arco) caja.style.borderRadius = '9999px 9999px 0 0';
+
+    // Cada máscara va en su propio nivel para que se combinen (multiplican).
+    var padre = caja;
+    (o.mascaras || []).forEach(function (m) {
+      var d = document.createElement('div');
+      d.className = 'vf-marco';
+      d.style.webkitMaskImage = m;
+      d.style.maskImage = m;
+      padre.appendChild(d);
+      padre = d;
+    });
+
+    var capa = document.createElement('div');
+    capa.className = 'vf-capa';
+    if (o.filtro) capa.style.filter = o.filtro;
+    var lugar = document.createElement('div');
+    capa.appendChild(lugar);
+    if (o.velo) {
+      var velo = document.createElement('div');
+      velo.className = 'vf-velo';
+      velo.style.background = o.velo;
+      capa.appendChild(velo);
+    }
+    padre.appendChild(capa);
+
+    if (o.credito) {
+      var c = document.createElement('div');
+      c.className = 'vf-credito ' + (o.posCredito || 'abajo');
+      c.textContent = o.credito;
+      c.style.color = o.colorCredito || 'rgba(239,224,199,.55)';
+      caja.appendChild(c);
+    }
+
+    // Recorte tipo "cover" con un poco de zoom (oculta los bordes del reproductor).
+    function ajustar() {
+      var W = caja.clientWidth, H = caja.clientHeight;
+      if (!W || !H) return;
+      var a = o.proporcion || 16 / 9, z = o.zoom || 1.2, w, h;
+      if (W / H > a) { w = W; h = W / a; } else { h = H; w = H * a; }
+      w *= z; h *= z;
+      capa.style.width = w + 'px';
+      capa.style.height = h + 'px';
+      capa.style.left = (W - w) * (o.focoX == null ? 0.5 : o.focoX) + 'px';
+      capa.style.top = (H - h) * (o.focoY == null ? 0.5 : o.focoY) + 'px';
+    }
+    var ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(ajustar) : null;
+    if (ro) ro.observe(caja);
+    ajustar();
+
+    var jugador = null, listo = false, enVista = false, creado = false;
+    var saliendo = false, primera = true, tReloj = 0;
+    // Momento y posición en que empezó a reproducirse (para mostrarlo solo cuando avanza de verdad).
+    var desde = 0, t0 = 0;
+
+    function mostrar(si) {
+      capa.classList.toggle('on', si);
+      caja.classList.toggle('on', si);
+    }
+    function reproduciendo() {
+      return jugador && listo && jugador.getPlayerState && jugador.getPlayerState() === 1;
+    }
+
+    function tic() {
+      if (!caja.isConnected) return limpiar();
+      ajustar();
+      if (saliendo || !reproduciendo()) return;
+      var t = jugador.getCurrentTime();
+      // Aparece cuando el video ya avanza (la primera vez, después de que se oculte el título).
+      if (!capa.classList.contains('on')) {
+        if (enVista && desde && Date.now() - desde >= (primera ? o.espera || 2200 : 600) && t - t0 >= 0.4) {
+          primera = false;
+          mostrar(true);
+        }
+        return;
+      }
+      // Bucle suave: antes del final se desvanece, vuelve al inicio del tramo y reaparece.
+      if (t >= o.fin - 1 || t < o.inicio - 1.5) {
+        saliendo = true;
+        mostrar(false);
+        setTimeout(function () {
+          if (jugador) jugador.seekTo(o.inicio, true);
+          desde = Date.now();
+          t0 = o.inicio;
+          saliendo = false;
+        }, 950);
+      }
+    }
+
+    function crear() {
+      if (creado) return;
+      creado = true;
+      caja.dataset.estado = 'cargando';
+      conApi(function () {
+        jugador = new window.YT.Player(lugar, {
+          videoId: o.id,
+          width: '100%',
+          height: '100%',
+          playerVars: {
+            autoplay: 1, mute: 1, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3,
+            playsinline: 1, rel: 0, cc_load_policy: 0, enablejsapi: 1, hl: 'es',
+            start: Math.floor(o.inicio), origin: location.origin
+          },
+          events: {
+            onReady: function (e) {
+              listo = true;
+              caja.dataset.estado = 'listo';
+              var f = e.target.getIframe();
+              f.setAttribute('tabindex', '-1');
+              f.setAttribute('aria-hidden', 'true');
+              f.setAttribute('title', 'Video decorativo de fondo');
+              e.target.mute();
+              if (enVista && !document.hidden) e.target.playVideo(); else e.target.pauseVideo();
+            },
+            onStateChange: function (e) {
+              if (e.data === 1) {
+                caja.dataset.estado = 'reproduciendo';
+                if (!desde) {
+                  desde = Date.now();
+                  t0 = jugador.getCurrentTime();
+                }
+              } else if (e.data === 0 || e.data === 2) {
+                desde = 0;
+                mostrar(false);
+                if (e.data === 0) {
+                  jugador.seekTo(o.inicio, true);
+                  jugador.playVideo();
+                }
+              }
+            },
+            onError: function () {
+              caja.dataset.estado = 'error';
+              mostrar(false);
+            }
+          }
+        });
+        tReloj = setInterval(tic, 250);
+      });
+    }
+
+    function actualizar() {
+      var ver = enVista && !document.hidden;
+      if (ver && !creado) {
+        setTimeout(function () { if (enVista && !document.hidden) crear(); }, o.retraso || 0);
+        return;
+      }
+      if (!listo) return;
+      if (ver) {
+        jugador.playVideo();
+      } else {
+        mostrar(false);
+        jugador.pauseVideo();
+      }
+    }
+
+    var io = new IntersectionObserver(function (es) {
+      enVista = es[es.length - 1].isIntersecting;
+      actualizar();
+    }, { rootMargin: '120px 0px' });
+    io.observe(caja);
+    document.addEventListener('visibilitychange', actualizar);
+
+    function limpiar() {
+      clearInterval(tReloj);
+      io.disconnect();
+      if (ro) ro.disconnect();
+      document.removeEventListener('visibilitychange', actualizar);
+      if (jugador && jugador.destroy) jugador.destroy();
+      jugador = null;
+      listo = false;
+    }
+  };
+})();

@@ -7,14 +7,21 @@ Orden de la página:
 
 1. Portada: el sello de la notaría en grande (al bajar se desliza al otro lado y queda de
    fondo), el nombre, el buscador, los trámites más consultados y una franja con dirección,
-   horario y WhatsApp. Ocupa justo el alto de la pantalla.
+   horario y WhatsApp. Ocupa justo el alto de la pantalla. Al costado, detrás del sello, un video
+   de Sicuani desde el aire como fondo decorativo.
 2. Trámites y requisitos: buscador y 62 trámites en 7 categorías. Cada trámite tiene
    "Consultar este trámite" (WhatsApp con el mensaje ya escrito) e "Imprimir requisitos",
    que abre una hoja con el logo y los requisitos lista para imprimir o guardar en PDF.
 3. Horario en vivo (hora de Perú, se actualiza cada minuto): si está abierto, en refrigerio o cerrado,
    cuándo cierra o vuelve a abrir, la línea del día con la hora actual y el horario de la semana.
 4. Ubicación: mapa de Google Maps con la notaría, puntos de interés cercanos y botón "Cómo llegar".
-5. Lo demás: carrusel de entidades, biografía del notario, preguntas frecuentes y pie de página.
+5. Lo demás: carrusel de entidades, biografía del notario, preguntas frecuentes (con una ventana en arco
+   que muestra la Plaza de Armas del Cusco de noche, en video vertical) y pie de página.
+
+Videos de fondo: se usan con el reproductor oficial de YouTube (sin controles ni sonido, en bucle sobre un
+tramo elegido y con crédito a sus autores). Solo aparecen mientras se reproducen; si no cargan, o si el
+visitante tiene activado "reducir movimiento" o el ahorro de datos, la página se ve igual que sin ellos.
+La lógica está en `web/fondo_video.js` y el widget en `lib/video_fondo.dart`.
 
 Asistente virtual (botón flotante sobre el de WhatsApp): responde al instante, sin servidor ni costo,
 con los datos de la propia web: requisitos de los trámites (entiende palabras comunes como "vender mi casa"
@@ -37,6 +44,8 @@ El encabezado tiene un menú desplegable en "Trámites" con el catálogo de los 
 | Dudas generales y pasos de cada trámite (asistente) | `lib/asistente_conocimiento.dart` |
 | Preguntas frecuentes | `lib/config.dart` (`preguntasFrecuentes`) |
 | Horario de atención y feriados | `lib/config.dart` (`Horario.tramos`, `Horario.feriados`) |
+| Videos de fondo (cuál y qué tramo se repite) | `lib/config.dart` (`videoSicuani`, `videoCusco`) |
+| Foto del notario | `assets/img/notario.jpg` (vertical 3:4) |
 | Colores (paleta del brandboard) y tipografía Epilogue | `lib/theme.dart` |
 | Logo, isotipo, greca y sello | `assets/svg/`, `assets/img/` |
 | Textos de cada sección | `lib/sections.dart` |

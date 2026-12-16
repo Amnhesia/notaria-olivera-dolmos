@@ -38,6 +38,22 @@ class Config {
   ];
 
   static const mensajeGeneral = 'Hola, Notaría Jonathan Olivera Dolmos. Quisiera hacer una consulta.';
+
+  /// Videos decorativos de fondo (YouTube, con crédito a sus autores).
+  /// [inicio] y [fin] (en segundos) marcan el tramo que se repite en bucle.
+  static const videoSicuani = VideoYoutube(id: 'vN0j_GSUDHk', inicio: 206, fin: 226, proporcion: 16 / 9, autor: 'JAIJO');
+  static const videoCusco = VideoYoutube(id: 'hLGwlkGMxyE', inicio: 1, fin: 15.5, proporcion: 9 / 16, autor: 'DRONE CAPOS');
+}
+
+/// Video de YouTube usado como fondo decorativo.
+class VideoYoutube {
+  const VideoYoutube({required this.id, required this.inicio, required this.fin, required this.proporcion, required this.autor});
+  final String id;
+  final double inicio, fin;
+
+  /// Ancho / alto del video (16/9 horizontal, 9/16 vertical).
+  final double proporcion;
+  final String autor;
 }
 
 Uri whatsappUri(String mensaje) => Uri.parse('https://wa.me/${Config.whatsapp}?text=${Uri.encodeComponent(mensaje)}');

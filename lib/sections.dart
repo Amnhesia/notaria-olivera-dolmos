@@ -8,6 +8,7 @@ import 'mapa_google.dart';
 import 'models.dart';
 import 'theme.dart';
 import 'tramites.dart';
+import 'video_fondo.dart';
 import 'widgets.dart';
 
 bool esMovil(BuildContext c) => MediaQuery.sizeOf(c).width < 700;
@@ -37,6 +38,25 @@ class Portada extends StatelessWidget {
     final hueco = amplio ? 64.0 : 40.0;
     final pad = ancho < 600 ? 22.0 : 40.0;
     final colTexto = math.min(ancho, 1200.0) - 2 * pad - hueco - anchoSello;
+    final padV = m ? 36.0 : (muyBajo ? 22.0 : (bajo ? 36.0 : 52.0));
+    // Sicuani desde el aire, de fondo al costado (detrás del sello), difuminado hacia el texto.
+    final finTexto = (ancho - math.min(ancho, 1200.0)) / 2 + pad + colTexto;
+    final video = VideoFondo(
+      key: ValueKey(esc),
+      video: Config.videoSicuani,
+      zoom: 1.22,
+      retraso: 900,
+      filtro: 'saturate(.72) sepia(.3) brightness(.8) contrast(1.05)',
+      velo: 'radial-gradient(ellipse at 52% 46%, rgba(43,35,28,.62), rgba(43,35,28,.34) 72%)',
+      credito: 'Sicuani · video: ${Config.videoSicuani.autor}',
+      posCredito: 'lado',
+      mascaras: esc
+          ? const [
+              'linear-gradient(to right, transparent 0%, rgba(0,0,0,.35) 16%, #000 38%)',
+              'linear-gradient(to bottom, transparent 0%, #000 14%, #000 76%, transparent 100%)',
+            ]
+          : const ['linear-gradient(to bottom, rgba(0,0,0,.5) 0%, #000 22%, #000 62%, transparent 100%)'],
+    );
     final sello = _SelloPortada(
       alto: altoSello,
       scroll: scroll,
@@ -82,6 +102,10 @@ class Portada extends StatelessWidget {
               ),
             ),
           ),
+          if (esc)
+            Positioned(top: 0, bottom: 0, right: 0, width: ancho - (finTexto - colTexto * .25), child: video)
+          else
+            Positioned(top: 0, left: 0, right: 0, height: padV + altoSello + 56, child: video),
           const Positioned(left: 0, right: 0, top: 0, child: Greca(alto: 12, opacidad: .5)),
           Column(
             mainAxisSize: MainAxisSize.min,
@@ -90,7 +114,7 @@ class Portada extends StatelessWidget {
               const SizedBox.shrink(),
               Contenedor(
                 child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: m ? 36 : (muyBajo ? 22 : (bajo ? 36 : 52))),
+                  padding: EdgeInsets.symmetric(vertical: padV),
                   child: esc
                       // Orden invertido para que el sello quede debajo del texto al desplazarse.
                       ? Row(
@@ -1835,6 +1859,8 @@ class Preguntas extends StatelessWidget {
         if (esc) ...[
           const SizedBox(height: 30),
           Boton(texto: 'Preguntar por WhatsApp', onTap: () => abrir(whatsappUri(Config.mensajeGeneral))),
+          const SizedBox(height: 56),
+          const _VentanaCusco(ancho: 230),
         ],
       ],
     );
@@ -1857,7 +1883,61 @@ class Preguntas extends StatelessWidget {
                   Expanded(flex: 7, child: lista),
                 ],
               )
-            : Column(children: [cabecera, const SizedBox(height: 44), lista]),
+            : Column(children: [cabecera, const SizedBox(height: 44), lista, const SizedBox(height: 64), const _VentanaCusco(ancho: 220)]),
+      ),
+    );
+  }
+}
+
+/// Ventana en forma de arco (como el del sello) con la Plaza de Armas del Cusco de noche,
+/// en video vertical de fondo. Sin video, queda el arco con el isotipo de la notaría.
+class _VentanaCusco extends StatelessWidget {
+  const _VentanaCusco({required this.ancho});
+  final double ancho;
+
+  @override
+  Widget build(BuildContext context) {
+    final alto = ancho * 1.42;
+    return SizedBox(
+      width: ancho + 18,
+      height: alto + 18,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 18,
+            top: 18,
+            child: _Arco(ancho: ancho, alto: alto, borde: C.cobre.withValues(alpha: .55)),
+          ),
+          Container(
+            width: ancho,
+            height: alto,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(ancho / 2)),
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF4A3A2B), C.cafe, Color(0xFF2B231C)],
+              ),
+              boxShadow: [BoxShadow(color: C.cafe.withValues(alpha: .28), blurRadius: 36, offset: const Offset(0, 18))],
+            ),
+            child: Marca.isotipo(alto: ancho * .34, color: C.cobre.withValues(alpha: .5)),
+          ),
+          SizedBox(
+            width: ancho,
+            height: alto,
+            child: VideoFondo(
+              video: Config.videoCusco,
+              arco: true,
+              zoom: 1.12,
+              foco: const Offset(.5, .55),
+              filtro: 'saturate(.88) sepia(.14) contrast(1.03)',
+              velo: 'linear-gradient(180deg, rgba(56,46,37,.06) 0%, rgba(56,46,37,.12) 55%, rgba(43,35,28,.78) 100%)',
+              credito: 'Plaza de Armas · Cusco\nvideo: ${Config.videoCusco.autor}',
+              colorCredito: 'rgba(239,224,199,.8)',
+            ),
+          ),
+        ],
       ),
     );
   }
