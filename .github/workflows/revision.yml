@@ -30,7 +30,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      INFORME: ${{ runner.temp }}/informe.md
       ETIQUETA: revision-automatica
     steps:
       - uses: actions/checkout@v4
@@ -44,7 +43,7 @@ jobs:
         continue-on-error: true
         env:
           SIMULAR_FALLO: ${{ inputs.simular_fallo && '1' || '0' }}
-        run: node herramientas/revisar_sitio.mjs
+        run: INFORME="$RUNNER_TEMP/informe.md" node herramientas/revisar_sitio.mjs
       - name: Abrir o cerrar el aviso
         if: always()
         env:
@@ -53,6 +52,7 @@ jobs:
           SIMULADO: ${{ inputs.simular_fallo && '1' || '0' }}
         run: |
           set -euo pipefail
+          INFORME="$RUNNER_TEMP/informe.md"
           repo="repos/$GITHUB_REPOSITORY"
           hoy=$(TZ=America/Lima date +%d/%m/%Y)
           abierto=$(gh api "$repo/issues?labels=$ETIQUETA&state=open&per_page=1" -q '.[0].number // empty')
