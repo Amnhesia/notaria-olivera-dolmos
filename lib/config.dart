@@ -99,8 +99,9 @@ String mapaEmbebido(String consulta, {int zoom = 17}) =>
 Uri get telefonoUri => Uri.parse('tel:${Config.telefono}');
 Uri get correoUri => Uri.parse('mailto:${Config.correo}');
 
-Future<void> abrir(Uri uri) {
-  contarAccion(accionDeEnlace(uri));
+/// Abre un enlace en otra pestaña o aplicación. [accion] cambia el nombre con que se cuenta el clic.
+Future<void> abrir(Uri uri, {String? accion}) {
+  contarAccion(accion ?? accionDeEnlace(uri));
   return launchUrl(uri, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
 }
 

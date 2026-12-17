@@ -1,11 +1,14 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
 import 'config.dart';
+import 'enlaces.dart';
 import 'estadisticas.dart';
 import 'imprimir.dart';
 import 'mapa_google.dart';
+import 'marcas.dart';
 import 'models.dart';
 import 'theme.dart';
 import 'tramites.dart';
@@ -859,6 +862,8 @@ class _SinResultados extends StatelessWidget {
 
 Future<void> mostrarTramite(BuildContext context, Tramite t) {
   contarVista('tramite/${rutaDe(t.titulo)}', t.titulo);
+  // Mientras está abierto, la barra de direcciones muestra el enlace directo a este trámite.
+  fijarParametros({'tramite': rutaDe(t.titulo)});
   return showGeneralDialog(
     context: context,
     barrierDismissible: true,
@@ -876,14 +881,31 @@ Future<void> mostrarTramite(BuildContext context, Tramite t) {
       );
     },
     pageBuilder: (ctx, _, _) => _DialogoTramite(t: t),
-  );
+  ).whenComplete(() => fijarParametros({'tramite': null}));
 }
 
-class _DialogoTramite extends StatelessWidget {
+class _DialogoTramite extends StatefulWidget {
   const _DialogoTramite({required this.t});
   final Tramite t;
   @override
+  State<_DialogoTramite> createState() => _DialogoTramiteState();
+}
+
+class _DialogoTramiteState extends State<_DialogoTramite> {
+  late final marcas = Marcas(widget.t);
+  bool _contado = false;
+
+  void _alternar(int i) {
+    if (!_contado) {
+      _contado = true;
+      contarAccion('lista/marcar', widget.t.titulo);
+    }
+    setState(() => marcas.alternar(i));
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final t = widget.t;
     final m = esMovil(context);
     final pad = m ? 24.0 : 40.0;
     return Center(
@@ -931,10 +953,17 @@ class _DialogoTramite extends StatelessWidget {
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Imprimir requisitos',
-                              onPressed: () => imprimirTramite(t),
-                              icon: const Icon(Icons.print_outlined, color: C.crema),
+                              tooltip: 'Compartir requisitos',
+                              onPressed: () => compartirTramite(context, t),
+                              icon: const Icon(Icons.share_outlined, color: C.crema),
                             ),
+                            // En el celular la impresión queda en el botón de abajo, para no apretar el título.
+                            if (!m)
+                              IconButton(
+                                tooltip: 'Imprimir requisitos',
+                                onPressed: () => imprimirTramite(t),
+                                icon: const Icon(Icons.print_outlined, color: C.crema),
+                              ),
                             IconButton(
                               tooltip: 'Cerrar',
                               onPressed: () => Navigator.of(context).pop(),
@@ -959,30 +988,35 @@ class _DialogoTramite extends StatelessWidget {
                             Text('REQUISITOS', style: T.etiqueta()),
                             const SizedBox(width: 14),
                             const Expanded(child: Divider(color: C.linea, height: 1)),
+                            if (marcas.cuantos > 0) ...[
+                              const SizedBox(width: 14),
+                              Text(
+                                '${marcas.cuantos} de ${t.req.length} ${marcas.cuantos == 1 ? 'marcado' : 'marcados'}',
+                                style: T.cuerpo(13.5, color: C.verdeOsc, w: FontWeight.w600),
+                              ),
+                            ],
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Marque lo que ya tiene. Se guarda solo en este dispositivo.',
+                                style: T.cuerpo(13, color: C.cafeTexto),
+                              ),
+                            ),
+                            if (marcas.cuantos > 0) _EnlaceTexto(texto: 'Borrar marcas', onTap: () => setState(marcas.borrar)),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
                         for (var i = 0; i < t.req.length; i++)
-                          Container(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            decoration: BoxDecoration(
-                              border: i == t.req.length - 1 ? null : const Border(bottom: BorderSide(color: C.linea)),
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                SizedBox(
-                                  width: 40,
-                                  child: Text(
-                                    (i + 1).toString().padLeft(2, '0'),
-                                    style: T.cuerpo(15, color: C.cobreTexto, w: FontWeight.w600),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Text(t.req[i], style: T.cuerpo(15.5, color: C.cafe, height: 1.55)),
-                                ),
-                              ],
-                            ),
+                          _Requisito(
+                            numero: i + 1,
+                            texto: t.req[i],
+                            marcado: marcas.marcado(i),
+                            ultimo: i == t.req.length - 1,
+                            onTap: () => _alternar(i),
                           ),
                         const SizedBox(height: 22),
                         Container(
@@ -1022,6 +1056,12 @@ class _DialogoTramite extends StatelessWidget {
                               ),
                             ),
                             Boton(
+                              texto: 'Compartir',
+                              estilo: EstiloBoton.bordeOscuro,
+                              icon: Icons.share_outlined,
+                              onTap: () => compartirTramite(context, t),
+                            ),
+                            Boton(
                               texto: 'Imprimir requisitos',
                               estilo: EstiloBoton.bordeOscuro,
                               icon: Icons.print_outlined,
@@ -1034,6 +1074,207 @@ class _DialogoTramite extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Un requisito de la lista: se toca para marcarlo como "ya lo tengo".
+class _Requisito extends StatefulWidget {
+  const _Requisito({required this.numero, required this.texto, required this.marcado, required this.ultimo, required this.onTap});
+  final int numero;
+  final String texto;
+  final bool marcado;
+  final bool ultimo;
+  final VoidCallback onTap;
+  @override
+  State<_Requisito> createState() => _RequisitoState();
+}
+
+class _RequisitoState extends State<_Requisito> {
+  bool hover = false;
+  @override
+  Widget build(BuildContext context) {
+    final si = widget.marcado;
+    return Semantics(
+      checked: si,
+      label: 'Requisito ${widget.numero}',
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => hover = true),
+        onExit: (_) => setState(() => hover = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              color: hover ? C.fondo : C.fondo.withValues(alpha: 0),
+              border: widget.ultimo ? null : const Border(bottom: BorderSide(color: C.linea)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      color: si ? C.verde : C.papel,
+                      borderRadius: BorderRadius.circular(3),
+                      border: Border.all(color: si ? C.verde : (hover ? C.cobre : C.cobre.withValues(alpha: .6)), width: 1.4),
+                    ),
+                    child: si ? const Icon(Icons.check_rounded, size: 17, color: Colors.white) : null,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                SizedBox(
+                  width: 30,
+                  child: Text(
+                    widget.numero.toString().padLeft(2, '0'),
+                    style: T.cuerpo(15, color: si ? C.cafeTexto.withValues(alpha: .7) : C.cobreTexto, w: FontWeight.w600),
+                  ),
+                ),
+                Expanded(
+                  child: Text(widget.texto, style: T.cuerpo(15.5, color: si ? C.cafeTexto : C.cafe, height: 1.55)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EnlaceTexto extends StatelessWidget {
+  const _EnlaceTexto({required this.texto, required this.onTap});
+  final String texto;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    cursor: SystemMouseCursors.click,
+    child: GestureDetector(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
+        child: Text(
+          texto,
+          style: T
+              .cuerpo(13, color: C.cobreTexto, w: FontWeight.w600)
+              .copyWith(decoration: TextDecoration.underline, decorationColor: C.cobreTexto),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Ventana para enviar los requisitos de un trámite por WhatsApp o copiar su enlace directo.
+Future<void> compartirTramite(BuildContext context, Tramite t) {
+  contarAccion('compartir/abrir', t.titulo);
+  return showDialog(
+    context: context,
+    barrierColor: C.cafe.withValues(alpha: .55),
+    builder: (_) => _DialogoCompartir(t: t),
+  );
+}
+
+class _DialogoCompartir extends StatefulWidget {
+  const _DialogoCompartir({required this.t});
+  final Tramite t;
+  @override
+  State<_DialogoCompartir> createState() => _DialogoCompartirState();
+}
+
+class _DialogoCompartirState extends State<_DialogoCompartir> {
+  late final enlace = enlaceTramite(widget.t);
+  bool copiado = false;
+
+  Future<void> _copiar() async {
+    contarAccion('compartir/copiar', widget.t.titulo);
+    await Clipboard.setData(ClipboardData(text: enlace.toString()));
+    if (!mounted) return;
+    setState(() => copiado = true);
+    Future.delayed(const Duration(milliseconds: 2600), () {
+      if (mounted) setState(() => copiado = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = esMovil(context);
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(m ? 16 : 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Material(
+            color: C.papel,
+            borderRadius: BorderRadius.circular(4),
+            clipBehavior: Clip.antiAlias,
+            child: Container(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: C.cobre, width: 3)),
+              ),
+              padding: EdgeInsets.fromLTRB(m ? 22 : 30, 20, m ? 22 : 30, m ? 24 : 30),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text('COMPARTIR REQUISITOS', style: T.etiqueta(size: 11))),
+                      IconButton(
+                        tooltip: 'Cerrar',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.close_rounded, color: C.cafe, size: 22),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(widget.t.titulo, style: T.titulo(m ? 20 : 22)),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Envíe la lista de requisitos por WhatsApp o copie el enlace que abre directamente este trámite.',
+                    style: T.cuerpo(14.5, height: 1.55),
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+                    decoration: BoxDecoration(
+                      color: C.fondo,
+                      border: Border.all(color: C.linea),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                    child: SelectableText(enlace.toString(), style: T.cuerpo(13, color: C.cafe, height: 1.45)),
+                  ),
+                  const SizedBox(height: 18),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      Boton(
+                        texto: 'Enviar por WhatsApp',
+                        onTap: () => abrir(whatsappCompartir(mensajeRequisitos(widget.t, enlace)), accion: 'compartir/whatsapp'),
+                      ),
+                      Boton(
+                        texto: copiado ? '¡Copiado!' : 'Copiar enlace',
+                        estilo: copiado ? EstiloBoton.cafe : EstiloBoton.bordeOscuro,
+                        icon: copiado ? Icons.check_rounded : Icons.link_rounded,
+                        onTap: _copiar,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

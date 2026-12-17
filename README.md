@@ -32,9 +32,23 @@ Real-ESRGAN): los originales de 640x360 pasan a 1280x720. En una computadora de 
 Si se quita `archivo:` de `videoSicuani`/`videoCusco` en `lib/config.dart`, se vuelve a usar YouTube
 (con `data-youtube="si"` en la etiqueta de `fondo_video.js` en `web/index.html`).
 
+Enlaces directos: cada trámite tiene su enlace (`?tramite=compraventa-de-inmueble`), que abre sus requisitos
+al entrar. Aparece en la barra de direcciones al abrir un trámite y en el botón **Compartir**, que también envía
+la lista completa por WhatsApp. `?ver=tramites` (o `horario`, `ubicacion`, `nosotros`, `preguntas`) baja a esa
+sección, y `?ref=nombre` cuenta en las estadísticas de dónde llegó la visita (`llegada/nombre`).
+La lógica está en `lib/enlaces.dart`.
+
+Lista para marcar: en los requisitos de un trámite, la persona marca lo que ya tiene. Las marcas se guardan
+solo en su navegador (`lib/marcas.dart`); no se envían a ningún lado.
+
+Cartel con código QR: `web/cartel-qr.pdf` (A4, para imprimir y pegar en la notaría; también se descarga desde
+la página agregando `cartel-qr.pdf` a la dirección). El código lleva a la lista de trámites con `?ref=cartel-qr`.
+Para volver a generarlo (por ejemplo, con un dominio propio): `python3 herramientas/cartel_qr.py [dirección]`
+(necesita `pip install segno` y, para el PDF, Chrome o Chromium).
+
 Estadísticas de visitas (opcional): anónimas y sin cookies, con [GoatCounter](https://www.goatcounter.com)
 (gratis para negocios pequeños). Cuentan las visitas, qué trámites se abren (`tramite/...`) y los clics en
-WhatsApp, llamar, cómo llegar, correo, imprimir, atajos, buscador y asistente. Nunca envían lo que la persona
+WhatsApp, llamar, cómo llegar, correo, imprimir, compartir, atajos, buscador, asistente y si se usa la lista para marcar. Nunca envían lo que la persona
 escribe (búsquedas o mensajes al asistente) ni datos personales. Para activarlas:
 1. Cree una cuenta en <https://www.goatcounter.com/signup> y elija un código, por ejemplo `notariaolivera`
    (su panel quedará en `https://notariaolivera.goatcounter.com`).
@@ -72,6 +86,7 @@ El encabezado tiene un menú desplegable en "Trámites" con el catálogo de los 
 | Foto del notario | `assets/img/notario.jpg` (vertical 3:4) |
 | Imagen al compartir el enlace | `web/compartir.jpg` (1200x630) |
 | Código de las estadísticas | `web/index.html` (`data-codigo`) |
+| Cartel con código QR | `herramientas/cartel_qr.py` → `web/cartel-qr.pdf` |
 | Colores (paleta del brandboard) y tipografía Epilogue | `lib/theme.dart` |
 | Logo, isotipo, greca y sello | `assets/svg/`, `assets/img/` |
 | Textos de cada sección | `lib/sections.dart` |

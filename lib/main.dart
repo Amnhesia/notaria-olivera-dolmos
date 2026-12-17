@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'asistente.dart';
 import 'config.dart';
+import 'enlaces.dart';
+import 'estadisticas.dart';
 import 'models.dart';
 import 'sections.dart';
 import 'theme.dart';
@@ -46,6 +48,32 @@ class _InicioState extends State<Inicio> {
       final s = scroll.offset > 8;
       if (s != conSombra) setState(() => conSombra = s);
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _alLlegar());
+  }
+
+  /// Atiende los enlaces directos: `?tramite=...` abre ese trámite, `?ver=...` baja a una sección
+  /// y `?ref=...` cuenta de dónde llegó la visita (por ejemplo, del cartel con el código QR).
+  void _alLlegar() {
+    final q = Uri.base.queryParameters;
+    final ref = referenciaValida(q['ref']);
+    if (ref != null) contarAccion('llegada/$ref');
+    final pedido = (q['tramite'] ?? '').trim();
+    final t = tramiteDeRuta(pedido);
+    final seccion = seccionesPorNombre[rutaDe(q['ver'] ?? '')];
+    // La dirección queda limpia, para que al copiarla no arrastre estos parámetros.
+    fijarParametros({'ref': null, 'ver': null, if (t == null) 'tramite': null});
+    if (!mounted) return;
+    if (t != null) {
+      contarAccion('llegada/enlace-tramite', t.titulo);
+      ir(1, animado: false); // al cerrar los requisitos, la persona queda en la lista de trámites
+      mostrarTramite(context, t);
+    } else if (pedido.isNotEmpty) {
+      // Un enlace viejo o mal escrito: se busca por sus palabras en vez de mostrar un error.
+      busqueda.value = rutaDe(pedido).replaceAll('-', ' ');
+      ir(1, animado: false);
+    } else if (seccion != null) {
+      Future.delayed(const Duration(milliseconds: 500), () => ir(seccion));
+    }
   }
 
   @override
@@ -55,10 +83,10 @@ class _InicioState extends State<Inicio> {
     super.dispose();
   }
 
-  void ir(int i) {
+  void ir(int i, {bool animado = true}) {
     final ctx = claves[i].currentContext;
     if (ctx == null) return;
-    Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 800), curve: Curves.easeInOutCubic);
+    Scrollable.ensureVisible(ctx, duration: animado ? const Duration(milliseconds: 800) : Duration.zero, curve: Curves.easeInOutCubic);
   }
 
   @override
