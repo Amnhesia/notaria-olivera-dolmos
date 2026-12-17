@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'asistente_logica.dart';
 import 'config.dart';
+import 'estadisticas.dart';
 import 'imprimir.dart';
 import 'sections.dart' show esMovil, mostrarTramite;
 import 'theme.dart';
@@ -48,6 +49,7 @@ class _BotonAsistenteState extends State<BotonAsistente> with SingleTickerProvid
   bool get _abierto => _portal.isShowing && _anim.status != AnimationStatus.reverse;
 
   void _abrir() {
+    contarAccion('asistente/abrir');
     if (_mensajes.isEmpty) _mensajes.add(_Mensaje.bot(_asistente.saludo()));
     setState(() => _visto = true);
     _portal.show();
@@ -66,6 +68,7 @@ class _BotonAsistenteState extends State<BotonAsistente> with SingleTickerProvid
   Future<void> _enviar(String texto) async {
     texto = texto.trim();
     if (texto.isEmpty || _escribiendo) return;
+    contarAccion('asistente/pregunta'); // solo que se preguntó algo, nunca el texto
     _entrada.clear();
     setState(() {
       _mensajes.add(_Mensaje.usuario(texto));

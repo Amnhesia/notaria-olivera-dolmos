@@ -32,6 +32,20 @@ Real-ESRGAN): los originales de 640x360 pasan a 1280x720. En una computadora de 
 Si se quita `archivo:` de `videoSicuani`/`videoCusco` en `lib/config.dart`, se vuelve a usar YouTube
 (con `data-youtube="si"` en la etiqueta de `fondo_video.js` en `web/index.html`).
 
+Estadísticas de visitas (opcional): anónimas y sin cookies, con [GoatCounter](https://www.goatcounter.com)
+(gratis para negocios pequeños). Cuentan las visitas, qué trámites se abren (`tramite/...`) y los clics en
+WhatsApp, llamar, cómo llegar, correo, imprimir, atajos, buscador y asistente. Nunca envían lo que la persona
+escribe (búsquedas o mensajes al asistente) ni datos personales. Para activarlas:
+1. Cree una cuenta en <https://www.goatcounter.com/signup> y elija un código, por ejemplo `notariaolivera`
+   (su panel quedará en `https://notariaolivera.goatcounter.com`).
+2. Ponga ese código en `web/index.html`, en `data-codigo=""` de la etiqueta de `estadisticas.js`.
+3. Para que no se cuenten las visitas del personal, abra la página una vez con `?nocontar` al final de la
+   dirección en cada navegador de la notaría (`?contar` lo revierte).
+La lógica está en `web/estadisticas.js` (no carga código de terceros) y `lib/estadisticas.dart`.
+
+Imagen al compartir el enlace (WhatsApp, Facebook): `web/compartir.jpg` (1200x630). Las etiquetas `og:` de
+`web/index.html` llevan la dirección completa de la página; si se muda a un dominio propio, cámbielas ahí.
+
 Asistente virtual (botón flotante sobre el de WhatsApp): responde al instante, sin servidor ni costo,
 con los datos de la propia web: requisitos de los trámites (entiende palabras comunes como "vender mi casa"
 o "herencia" y tolera errores de tipeo), los pasos de cada trámite, horario, ubicación, costos, tasas
@@ -55,6 +69,8 @@ El encabezado tiene un menú desplegable en "Trámites" con el catálogo de los 
 | Horario de atención y feriados | `lib/config.dart` (`Horario.tramos`, `Horario.feriados`) |
 | Videos de fondo (cuál y qué tramo se repite) | `lib/config.dart` (`videoSicuani`, `videoCusco`) |
 | Foto del notario | `assets/img/notario.jpg` (vertical 3:4) |
+| Imagen al compartir el enlace | `web/compartir.jpg` (1200x630) |
+| Código de las estadísticas | `web/index.html` (`data-codigo`) |
 | Colores (paleta del brandboard) y tipografía Epilogue | `lib/theme.dart` |
 | Logo, isotipo, greca y sello | `assets/svg/`, `assets/img/` |
 | Textos de cada sección | `lib/sections.dart` |

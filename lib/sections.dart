@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'config.dart';
+import 'estadisticas.dart';
 import 'imprimir.dart';
 import 'mapa_google.dart';
 import 'models.dart';
@@ -259,7 +260,10 @@ class _TextoPortadaState extends State<_TextoPortada> {
     super.dispose();
   }
 
-  void _buscar() => widget.onBuscar(ctrl.text.trim());
+  void _buscar() {
+    contarAccion('buscar'); // solo que se usó el buscador, nunca el texto
+    widget.onBuscar(ctrl.text.trim());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -349,7 +353,14 @@ class _TextoPortadaState extends State<_TextoPortada> {
               padding: const EdgeInsets.only(right: 4),
               child: Text('Más consultados:', style: T.cuerpo(13.5, color: C.cremaSuave.withValues(alpha: .8), height: 1.2)),
             ),
-            for (final (texto, consulta) in _masConsultados) _Atajo(texto: texto, onTap: () => widget.onBuscar(consulta)),
+            for (final (texto, consulta) in _masConsultados)
+              _Atajo(
+                texto: texto,
+                onTap: () {
+                  contarAccion('atajo/${rutaDe(texto)}', texto);
+                  widget.onBuscar(consulta);
+                },
+              ),
           ],
         ),
         SizedBox(height: bajo ? 20 : 26),
@@ -847,6 +858,7 @@ class _SinResultados extends StatelessWidget {
 }
 
 Future<void> mostrarTramite(BuildContext context, Tramite t) {
+  contarVista('tramite/${rutaDe(t.titulo)}', t.titulo);
   return showGeneralDialog(
     context: context,
     barrierDismissible: true,

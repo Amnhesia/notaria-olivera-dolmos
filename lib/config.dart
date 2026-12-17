@@ -3,6 +3,8 @@
 // ===================================================================
 import 'package:url_launcher/url_launcher.dart';
 
+import 'estadisticas.dart';
+
 class Config {
   static const nombre = 'Notaría Jonathan Olivera Dolmos';
   static const notario = 'Jonathan Olivera Dolmos';
@@ -97,7 +99,10 @@ String mapaEmbebido(String consulta, {int zoom = 17}) =>
 Uri get telefonoUri => Uri.parse('tel:${Config.telefono}');
 Uri get correoUri => Uri.parse('mailto:${Config.correo}');
 
-Future<void> abrir(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
+Future<void> abrir(Uri uri) {
+  contarAccion(accionDeEnlace(uri));
+  return launchUrl(uri, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
+}
 
 /// Situación de la atención en un momento dado.
 enum Atencion { abierto, refrigerio, cerrado, feriado }

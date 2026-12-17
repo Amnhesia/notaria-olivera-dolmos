@@ -3,10 +3,12 @@ import 'dart:js_interop';
 import 'package:web/web.dart' as web;
 
 import 'config.dart';
+import 'estadisticas.dart';
 import 'models.dart';
 
 /// Abre una hoja lista para imprimir (o guardar en PDF) con los requisitos de un trámite.
 void imprimirTramite(Tramite t) {
+  contarAccion('imprimir/${rutaDe(t.titulo)}', t.titulo);
   final html = _hoja(t);
   final blob = web.Blob([html.toJS].toJS, web.BlobPropertyBag(type: 'text/html;charset=utf-8'));
   final url = web.URL.createObjectURL(blob);
