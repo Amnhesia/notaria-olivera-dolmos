@@ -18,25 +18,48 @@ class C {
   static const verdeOsc = Color(0xFF557F4C);
 }
 
-/// Tipografía de la marca: Epilogue (brandboard).
+/// Tipografía de la marca.
+///
+/// El brandboard y la tarjeta de presentación indican Helvetica Neue: títulos en negrita, subtítulos en
+/// cursiva y textos en fina. Helvetica Neue es de pago y no se puede incrustar en una web sin licencia,
+/// así que se usa Inter, su equivalente libre más parecido. Para cambiar la letra de todo el sitio basta
+/// con cambiar [T.fuente] y [T.tema].
 class T {
+  static TextStyle fuente({
+    required double fontSize,
+    required Color color,
+    required FontWeight fontWeight,
+    required double height,
+    double letterSpacing = 0,
+    FontStyle? fontStyle,
+  }) => GoogleFonts.inter(
+    fontSize: fontSize,
+    color: color,
+    fontWeight: fontWeight,
+    height: height,
+    letterSpacing: letterSpacing,
+    fontStyle: fontStyle,
+  );
+
+  static TextTheme tema(TextTheme base) => GoogleFonts.interTextTheme(base);
+
   static TextStyle display(
     double size, {
     Color color = C.cafe,
     FontWeight w = FontWeight.w300,
     bool italic = false,
     double height = 1.08,
-  }) => GoogleFonts.epilogue(
+  }) => fuente(
     fontSize: size,
     color: color,
     fontWeight: w,
     height: height,
-    letterSpacing: -size * .02,
+    letterSpacing: -size * .022,
     fontStyle: italic ? FontStyle.italic : null,
   );
 
   static TextStyle titulo(double size, {Color color = C.cafe, FontWeight w = FontWeight.w500}) =>
-      GoogleFonts.epilogue(fontSize: size, color: color, fontWeight: w, height: 1.2, letterSpacing: -size * .01);
+      fuente(fontSize: size, color: color, fontWeight: w, height: 1.2, letterSpacing: -size * .012);
 
   static TextStyle cuerpo(
     double size, {
@@ -44,10 +67,10 @@ class T {
     FontWeight w = FontWeight.w400,
     double height = 1.65,
     bool italic = false,
-  }) => GoogleFonts.epilogue(fontSize: size, color: color, fontWeight: w, height: height, fontStyle: italic ? FontStyle.italic : null);
+  }) => fuente(fontSize: size, color: color, fontWeight: w, height: height, fontStyle: italic ? FontStyle.italic : null);
 
   static TextStyle etiqueta({Color color = C.cobreTexto, double size = 12}) =>
-      GoogleFonts.epilogue(fontSize: size, color: color, letterSpacing: size * .28, fontWeight: FontWeight.w600, height: 1.3);
+      fuente(fontSize: size, color: color, letterSpacing: size * .28, fontWeight: FontWeight.w600, height: 1.3);
 }
 
 ThemeData buildTheme() {
@@ -57,7 +80,7 @@ ThemeData buildTheme() {
     scaffoldBackgroundColor: C.fondo,
   );
   return base.copyWith(
-    textTheme: GoogleFonts.epilogueTextTheme(base.textTheme).apply(bodyColor: C.cafe, displayColor: C.cafe),
+    textTheme: T.tema(base.textTheme).apply(bodyColor: C.cafe, displayColor: C.cafe),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(color: C.cafe, borderRadius: BorderRadius.circular(4)),
       textStyle: T.cuerpo(13, color: C.crema, height: 1.3),

@@ -38,7 +38,7 @@ class Portada extends StatelessWidget {
     final amplio = ancho >= 1280;
     final esc = esEscritorio(context);
     final bajo = tam.height < 820;
-    final muyBajo = esc && tam.height < 720;
+    final muyBajo = esc && tam.height < 760;
     final altoSello = muyBajo ? 300.0 : (esc ? (amplio ? (bajo ? 380.0 : 440.0) : (bajo ? 330.0 : 360.0)) : (m ? 210.0 : 260.0));
     final anchoSello = altoSello * Marca.proporcionSello;
     final hueco = amplio ? 64.0 : 40.0;
@@ -277,9 +277,11 @@ class _TextoPortadaState extends State<_TextoPortada> {
     final altoVista = MediaQuery.sizeOf(context).height;
     final bajo = altoVista < 820;
     // En laptops de poca altura se omite el párrafo para que la franja de datos se vea completa.
-    final muyBajo = esEscritorio(context) && altoVista < 720;
+    final muyBajo = esEscritorio(context) && altoVista < 760;
     final tit = m ? 42.0 : (muyBajo ? 54.0 : (ancho >= 1280 ? (bajo ? 66.0 : 76.0) : (ancho >= 1000 ? 60.0 : 64.0)));
-    final nombre = T.display(tit, color: C.crema, w: FontWeight.w700, height: 1.02).copyWith(letterSpacing: -tit * .035);
+    // Como en la tarjeta de presentación: el nombre en cobre y en negrita, el cargo debajo en letra fina.
+    final nombre = T.display(tit, color: C.cobre, w: FontWeight.w700, height: 1.04).copyWith(letterSpacing: -tit * .03);
+    final cargo = m ? 20.0 : (muyBajo ? 22.0 : (tit >= 70 ? 28.0 : 25.0));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -290,31 +292,33 @@ class _TextoPortadaState extends State<_TextoPortada> {
             const SizedBox(width: 14),
             Text(
               'NOTARÍA',
-              style: T.etiqueta(color: C.cobre, size: m ? 13 : 15),
-            ),
-            SizedBox(width: m ? 12 : 16),
-            Flexible(
-              child: Text(
-                'Sicuani  ·  Canchis  ·  Cusco',
-                style: T.cuerpo(m ? 13 : 14.5, color: C.cremaSuave.withValues(alpha: .9), height: 1.3),
-              ),
+              style: T
+                  .etiqueta(color: C.crema, size: m ? 12.5 : 14)
+                  .copyWith(fontWeight: FontWeight.w500, letterSpacing: (m ? 12.5 : 14) * .42),
             ),
           ],
         ),
-        SizedBox(height: m ? 16 : 22),
-        Text('Jonathan', style: nombre),
-        ShaderMask(
-          blendMode: BlendMode.srcIn,
-          shaderCallback: (r) =>
-              const LinearGradient(colors: [Color(0xFFF4D3A2), C.cobre, Color(0xFFE9AE6E)], stops: [0, .6, 1]).createShader(r),
-          child: Text('Olivera Dolmos', style: nombre.copyWith(color: Colors.white, height: 1.06)),
+        SizedBox(height: m ? 14 : 18),
+        Text('Jonathan\nOlivera Dolmos', style: nombre),
+        SizedBox(height: m ? 10 : 12),
+        Text.rich(
+          TextSpan(
+            style: T.cuerpo(cargo, color: C.crema, w: FontWeight.w300, height: 1.25).copyWith(letterSpacing: -cargo * .01),
+            children: [
+              const TextSpan(text: 'Notario de Sicuani'),
+              TextSpan(
+                text: '  ·  Canchis, Cusco',
+                style: TextStyle(color: C.cremaSuave.withValues(alpha: .7)),
+              ),
+            ],
+          ),
         ),
-        SizedBox(height: m ? 20 : 26),
+        SizedBox(height: m ? 18 : 22),
         if (!muyBajo) ...[
           Text(
-            'Atención notarial formal, confiable y cercana en Sicuani. '
+            'Atención notarial formal, confiable y cercana. '
             'Revise los requisitos de su trámite y, si tiene alguna duda, escríbanos por WhatsApp.',
-            style: T.cuerpo(m ? 15.5 : 17, color: C.cremaSuave, height: 1.7),
+            style: T.cuerpo(m ? 15.5 : 17, color: C.cremaSuave, w: FontWeight.w300, height: 1.65),
           ),
         ],
         SizedBox(height: muyBajo ? 20 : (bajo ? 24 : 32)),

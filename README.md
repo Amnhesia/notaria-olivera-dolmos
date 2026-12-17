@@ -6,7 +6,7 @@ Sitio web informativo en **Flutter Web** de la Notaría Jonathan Olivera Dolmos
 Orden de la página:
 
 1. Portada: el sello de la notaría en grande (al bajar se desliza al otro lado y queda de
-   fondo), el nombre, el buscador, los trámites más consultados y una franja con dirección,
+   fondo), el nombre en cobre con "Notario de Sicuani" debajo (como en la tarjeta de presentación), el buscador, los trámites más consultados y una franja con dirección,
    horario y WhatsApp. Ocupa justo el alto de la pantalla. Al costado, detrás del sello, un video
    de Sicuani desde el aire como fondo decorativo.
 2. Trámites y requisitos: buscador y 62 trámites en 7 categorías. Cada trámite tiene
@@ -114,9 +114,15 @@ El encabezado tiene un menú desplegable en "Trámites" con el catálogo de los 
 | Situaciones de la "Búsqueda por situación" | `lib/situaciones.dart` |
 | Explicaciones de términos ("¿Qué significa?") | `lib/glosario.dart`; se publican con `explicacionesPublicadas` en `lib/config.dart` |
 | Qué comprueba la revisión diaria | `herramientas/revisar_sitio.mjs` |
-| Colores (paleta del brandboard) y tipografía Epilogue | `lib/theme.dart` |
+| Colores (paleta del brandboard) y tipografía | `lib/theme.dart` |
 | Logo, isotipo, greca y sello | `assets/svg/`, `assets/img/` |
 | Textos de cada sección | `lib/sections.dart` |
+
+Tipografía: el brandboard y la tarjeta de presentación indican **Helvetica Neue** (títulos en negrita, textos en
+fina). Es una fuente de pago que no se puede incrustar en una web sin licencia, así que el sitio usa **Inter**, su
+equivalente libre más parecido. Si la notaría compra la licencia web de Helvetica Neue, se cambia en un solo lugar:
+`T.fuente` y `T.tema`, en `lib/theme.dart`. La hoja para imprimir (`lib/imprimir.dart`), el cartel
+(`herramientas/cartel_qr.py`) y la imagen para compartir usan la misma letra.
 
 Para mover el pin del mapa: en Google Maps haga clic derecho sobre el local,
 copie las dos cifras (latitud, longitud) y péguelas en `Config.consultaMapa`.

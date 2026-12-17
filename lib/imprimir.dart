@@ -45,11 +45,11 @@ String _hoja(Tramite t) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Requisitos: ${_e(t.titulo)} · Notaría Jonathan Olivera Dolmos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   @page { size: A4; margin: 14mm 16mm; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: Epilogue, Arial, sans-serif; color: #382E25; background: #EFE0C7; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: Inter, "Helvetica Neue", Arial, sans-serif; color: #382E25; background: #EFE0C7; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .hoja { max-width: 800px; margin: 24px auto; background: #FFFCF6; padding: 40px 48px; box-shadow: 0 10px 40px rgba(0,0,0,.12); }
   header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-bottom: 18px; border-bottom: 2px solid #DC9146; }
   header img { height: 58px; }
@@ -70,7 +70,7 @@ String _hoja(Tramite t) {
   .nota b { color: #382E25; }
   footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid #E5D6BE; display: flex; justify-content: space-between; gap: 16px; font-size: 11.5px; color: #6B5D50; line-height: 1.5; }
   .barra { position: sticky; top: 0; display: flex; justify-content: center; gap: 10px; padding: 12px; background: #382E25; }
-  .barra button { font: 600 14px Epilogue, Arial, sans-serif; padding: 11px 22px; border-radius: 3px; border: 1px solid #DC9146; cursor: pointer; }
+  .barra button { font: 600 14px Inter, "Helvetica Neue", Arial, sans-serif; padding: 11px 22px; border-radius: 3px; border: 1px solid #DC9146; cursor: pointer; }
   .barra .imp { background: #DC9146; color: #382E25; }
   .barra .cer { background: transparent; color: #EFE0C7; }
   @media print { body { background: #fff; } .barra { display: none; } .hoja { margin: 0; padding: 0; box-shadow: none; max-width: none; background: #fff; } }

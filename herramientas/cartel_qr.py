@@ -83,12 +83,12 @@ def hoja(destino):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cartel con código QR · Notaría Jonathan Olivera Dolmos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   @page {{ size: A4; margin: 0; }}
   * {{ box-sizing: border-box; margin: 0; }}
   html {{ background: #d9cbb4; }}
-  body {{ font-family: Epilogue, "Helvetica Neue", Arial, sans-serif; color: {CAFE}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
+  body {{ font-family: Inter, "Helvetica Neue", Arial, sans-serif; color: {CAFE}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
   .hoja {{ width: 210mm; height: 297mm; margin: 0 auto; background: {PAPEL}; display: flex; flex-direction: column; overflow: hidden; position: relative; }}
   .greca {{ height: 4.2mm; background: url("{greca_uri}") left center / auto 4.2mm repeat-x; }}
   header {{ background: {CAFE}; padding: 12mm 0 9mm; display: flex; flex-direction: column; align-items: center; gap: 8mm; }}
