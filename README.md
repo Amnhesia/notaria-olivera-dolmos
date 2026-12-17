@@ -18,18 +18,19 @@ Orden de la página:
 5. Lo demás: carrusel de entidades, biografía del notario, preguntas frecuentes (con una ventana en arco
    que muestra la Plaza de Armas del Cusco de noche, en video vertical) y pie de página.
 
-Videos de fondo: se usan con el reproductor oficial de YouTube (sin controles ni sonido, en bucle sobre un
-tramo elegido; el crédito a sus autores va en el pie de página). Solo aparecen mientras se reproducen; si no cargan, o si el
-visitante tiene activado "reducir movimiento" o el ahorro de datos, la página se ve igual que sin ellos.
+Videos de fondo: son archivos propios en `web/videos/` (usados con autorización de sus autores; el crédito va en
+el pie de página), sin sonido y en bucle. El de la portada se descarga junto con la página; el del arco, solo
+cuando el visitante se acerca a esa sección. Mientras cargan se ve su imagen fija (`.jpg`); si el visitante tiene
+activado "reducir movimiento" o el ahorro de datos, queda solo esa imagen.
 La lógica está en `web/fondo_video.js` y el widget en `lib/video_fondo.dart`.
 
-Para usar archivos propios (cargan casi al instante, sin nada de YouTube encima):
-1. `herramientas/preparar_videos.sh <sicuani_original> <cusco_original>` (necesita ffmpeg) crea
-   `web/videos/sicuani.mp4`, `sicuani.jpg`, `cusco.mp4` y `cusco.jpg`, ya recortados y comprimidos.
-2. En `lib/config.dart`, agregue `archivo: 'videos/sicuani.mp4', poster: 'videos/sicuani.jpg'` a
-   `videoSicuani` (y lo mismo con `cusco` en `videoCusco`).
-3. En `web/index.html`, cambie `data-youtube="si"` por `data-precarga="videos/sicuani.mp4"` en la etiqueta
-   de `fondo_video.js`, para que el video de la portada empiece a descargarse junto con la página.
+Para cambiarlos o volver a generarlos desde los originales:
+`herramientas/preparar_videos.sh <sicuani_original> <cusco_original>` (necesita ffmpeg). Recorta el tramo,
+comprime y crea `sicuani.mp4`, `sicuani.jpg`, `cusco.mp4` y `cusco.jpg`. Si hay Python con `torch`
+(`pip install torch numpy`), antes aumenta la resolución con IA (`herramientas/mejorar_videos.py`,
+Real-ESRGAN): los originales de 640x360 pasan a 1280x720. En una computadora de 4 núcleos tarda unos 40 minutos.
+Si se quita `archivo:` de `videoSicuani`/`videoCusco` en `lib/config.dart`, se vuelve a usar YouTube
+(con `data-youtube="si"` en la etiqueta de `fondo_video.js` en `web/index.html`).
 
 Asistente virtual (botón flotante sobre el de WhatsApp): responde al instante, sin servidor ni costo,
 con los datos de la propia web: requisitos de los trámites (entiende palabras comunes como "vender mi casa"
