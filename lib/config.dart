@@ -40,8 +40,8 @@ class Config {
   ];
 
   /// Explicación de términos ("¿Qué significa?") junto a cada requisito.
-  /// Con `false` solo se ve entrando con `?vista=explicaciones` (para revisarla antes de publicarla).
-  static const explicacionesPublicadas = false;
+  /// Con `false` se oculta al público y solo se ve entrando con `?vista=explicaciones`.
+  static const explicacionesPublicadas = true;
 
   static const mensajeGeneral = 'Hola, Notaría Jonathan Olivera Dolmos. Quisiera hacer una consulta.';
 

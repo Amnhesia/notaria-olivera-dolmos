@@ -51,9 +51,9 @@ trámite debe estar escrito igual que en `lib/tramites.dart` (lo comprueba `flut
 
 Explicación de términos: junto a cada requisito con una palabra poco conocida (minuta, CRI, vigencia de
 poder, alcabala…) aparece un botón "¿Qué significa?" que explica qué es y dónde se consigue. Los textos están
-en `lib/glosario.dart`. **Están apagadas hasta que el notario las revise:** para publicarlas, cambie
-`explicacionesPublicadas` a `true` en `lib/config.dart`. Mientras tanto se pueden ver agregando
-`?vista=explicaciones` a la dirección (por ejemplo, `?vista=explicaciones&tramite=compraventa-de-inmueble`).
+en `lib/glosario.dart`; si corrige uno, revise que diga lo mismo que el asistente
+(`lib/asistente_conocimiento.dart`). Para ocultarlas al público, cambie `explicacionesPublicadas` a `false` en
+`lib/config.dart`; así solo se ven agregando `?vista=explicaciones` a la dirección.
 
 Revisión automática diaria: cada mañana (6:23 a. m., hora de Perú) y después de cada publicación, GitHub
 comprueba que el sitio funcione: que respondan la página, la aplicación, los videos, el cartel y la imagen para
