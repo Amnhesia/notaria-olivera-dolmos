@@ -38,7 +38,8 @@ WhatsApp, llamar, cómo llegar, correo, imprimir, atajos, buscador y asistente. 
 escribe (búsquedas o mensajes al asistente) ni datos personales. Para activarlas:
 1. Cree una cuenta en <https://www.goatcounter.com/signup> y elija un código, por ejemplo `notariaolivera`
    (su panel quedará en `https://notariaolivera.goatcounter.com`).
-2. Ponga ese código en `web/index.html`, en `data-codigo=""` de la etiqueta de `estadisticas.js`.
+2. Ponga ese código en `web/index.html`, en `data-codigo` de la etiqueta de `estadisticas.js`
+   (ahora: `notariajhonathanolivera`, panel en <https://notariajhonathanolivera.goatcounter.com>).
 3. Para que no se cuenten las visitas del personal, abra la página una vez con `?nocontar` al final de la
    dirección en cada navegador de la notaría (`?contar` lo revierte).
 La lógica está en `web/estadisticas.js` (no carga código de terceros) y `lib/estadisticas.dart`.
