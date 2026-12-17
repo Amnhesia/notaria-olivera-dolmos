@@ -49,3 +49,19 @@ class Marcas {
 
   void _guardar() => impl.guardar(_clave, _hechos.isEmpty ? null : _hechos.join(','));
 }
+
+/// Mensaje de consulta para la notaría. Si la persona marcó requisitos, detalla cuáles ya tiene
+/// y cuáles le faltan, para que el personal sepa de inmediato en qué orientarla.
+String mensajeConsulta(Tramite t, Marcas marcas) {
+  final inicio = 'Hola, Notaría Jonathan Olivera Dolmos. Quisiera información sobre el trámite de: *${t.titulo}*.';
+  if (marcas.cuantos == 0) return '$inicio ¿Me pueden indicar requisitos y costo?';
+  final tengo = <String>[], falta = <String>[];
+  for (var i = 0; i < t.req.length; i++) {
+    (marcas.marcado(i) ? tengo : falta).add('${i + 1}. ${t.req[i]}');
+  }
+  if (falta.isEmpty) {
+    return '$inicio\n\nYa tengo los ${tengo.length} requisitos de la lista. ¿Me pueden indicar el costo y cómo continuar?';
+  }
+  return '$inicio\n\n*Ya tengo (${tengo.length}):*\n${tengo.join('\n')}\n\n*Me falta (${falta.length}):*\n${falta.join('\n')}'
+      '\n\n¿Me pueden orientar con lo que me falta y el costo?';
+}

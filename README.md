@@ -26,7 +26,8 @@ La lógica está en `web/fondo_video.js` y el widget en `lib/video_fondo.dart`.
 
 Para cambiarlos o volver a generarlos desde los originales:
 `herramientas/preparar_videos.sh <sicuani_original> <cusco_original>` (necesita ffmpeg). Recorta el tramo,
-comprime y crea `sicuani.mp4`, `sicuani.jpg`, `cusco.mp4` y `cusco.jpg`. Si hay Python con `torch`
+comprime y crea `sicuani.mp4`, `sicuani.jpg`, `cusco.mp4` y `cusco.jpg`. En el de Sicuani también quita un
+destello blanco del original (un fundido a blanco entre dos tomas) y une las tomas con un fundido suave. Si hay Python con `torch`
 (`pip install torch numpy`), antes aumenta la resolución con IA (`herramientas/mejorar_videos.py`,
 Real-ESRGAN): los originales de 640x360 pasan a 1280x720. En una computadora de 4 núcleos tarda unos 40 minutos.
 Si se quita `archivo:` de `videoSicuani`/`videoCusco` en `lib/config.dart`, se vuelve a usar YouTube
@@ -39,7 +40,30 @@ sección, y `?ref=nombre` cuenta en las estadísticas de dónde llegó la visita
 La lógica está en `lib/enlaces.dart`.
 
 Lista para marcar: en los requisitos de un trámite, la persona marca lo que ya tiene. Las marcas se guardan
-solo en su navegador (`lib/marcas.dart`); no se envían a ningún lado.
+solo en su navegador (`lib/marcas.dart`); no se envían a ningún lado. Si hay marcas, el botón
+"Consultar este trámite" arma el mensaje de WhatsApp con dos listas, "Ya tengo" y "Me falta", para que el
+personal sepa de inmediato qué orientar (`mensajeConsulta`, en `lib/marcas.dart`).
+
+Búsqueda por situación: bajo el título de los trámites, el botón "Buscar por situación" pregunta "¿Cuál es
+su situación?" ("Falleció un familiar y dejó bienes", "Mi hijo menor va a viajar"…) y muestra los trámites que
+sirven para ese caso. Las situaciones y sus trámites se editan en `lib/situaciones.dart`; el título de cada
+trámite debe estar escrito igual que en `lib/tramites.dart` (lo comprueba `flutter test`).
+
+Explicación de términos: junto a cada requisito con una palabra poco conocida (minuta, CRI, vigencia de
+poder, alcabala…) aparece un botón "¿Qué significa?" que explica qué es y dónde se consigue. Los textos están
+en `lib/glosario.dart`. **Están apagadas hasta que el notario las revise:** para publicarlas, cambie
+`explicacionesPublicadas` a `true` en `lib/config.dart`. Mientras tanto se pueden ver agregando
+`?vista=explicaciones` a la dirección (por ejemplo, `?vista=explicaciones&tramite=compraventa-de-inmueble`).
+
+Revisión automática diaria: cada mañana (6:23 a. m., hora de Perú) y después de cada publicación, GitHub
+comprueba que el sitio funcione: que respondan la página, la aplicación, los videos, el cartel y la imagen para
+compartir; que la página arranque en un navegador sin errores; que el video se reproduzca y que un enlace
+directo abra los requisitos. Si algo falla (tras tres intentos), abre un aviso en la pestaña **Issues** del
+repositorio, que GitHub envía por correo al dueño, y lo cierra solo cuando una revisión posterior sale bien.
+Está en `.github/workflows/revision.yml` y `herramientas/revisar_sitio.mjs`. Para probarla a mano: pestaña
+**Actions → Revisión diaria del sitio → Run workflow** (con la casilla "Probar el aviso" se simula un fallo).
+GitHub pausa las revisiones programadas si el repositorio pasa 60 días sin cambios; avisa por correo y se
+reactivan con un clic en esa misma pestaña.
 
 Cartel con código QR: `web/cartel-qr.pdf` (A4, para imprimir y pegar en la notaría; también se descarga desde
 la página agregando `cartel-qr.pdf` a la dirección). El código lleva a la lista de trámites con `?ref=cartel-qr`.
@@ -87,6 +111,9 @@ El encabezado tiene un menú desplegable en "Trámites" con el catálogo de los 
 | Imagen al compartir el enlace | `web/compartir.jpg` (1200x630) |
 | Código de las estadísticas | `web/index.html` (`data-codigo`) |
 | Cartel con código QR | `herramientas/cartel_qr.py` → `web/cartel-qr.pdf` |
+| Situaciones de la "Búsqueda por situación" | `lib/situaciones.dart` |
+| Explicaciones de términos ("¿Qué significa?") | `lib/glosario.dart`; se publican con `explicacionesPublicadas` en `lib/config.dart` |
+| Qué comprueba la revisión diaria | `herramientas/revisar_sitio.mjs` |
 | Colores (paleta del brandboard) y tipografía Epilogue | `lib/theme.dart` |
 | Logo, isotipo, greca y sello | `assets/svg/`, `assets/img/` |
 | Textos de cada sección | `lib/sections.dart` |

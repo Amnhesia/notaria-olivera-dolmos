@@ -7,6 +7,7 @@ import 'asistente.dart';
 import 'config.dart';
 import 'enlaces.dart';
 import 'estadisticas.dart';
+import 'glosario.dart';
 import 'models.dart';
 import 'sections.dart';
 import 'theme.dart';
@@ -60,8 +61,10 @@ class _InicioState extends State<Inicio> {
     final pedido = (q['tramite'] ?? '').trim();
     final t = tramiteDeRuta(pedido);
     final seccion = seccionesPorNombre[rutaDe(q['ver'] ?? '')];
+    // Vista previa de las explicaciones de términos, mientras se revisan.
+    if (q['vista'] == 'explicaciones') explicacionesVisibles = true;
     // La dirección queda limpia, para que al copiarla no arrastre estos parámetros.
-    fijarParametros({'ref': null, 'ver': null, if (t == null) 'tramite': null});
+    fijarParametros({'ref': null, 'ver': null, 'vista': null, if (t == null) 'tramite': null});
     if (!mounted) return;
     if (t != null) {
       contarAccion('llegada/enlace-tramite', t.titulo);

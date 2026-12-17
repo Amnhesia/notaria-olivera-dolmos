@@ -1,0 +1,74 @@
+name: Revisión diaria del sitio
+
+# Cada mañana comprueba que el sitio publicado funcione. Si algo falla, abre un
+# aviso en la pestaña "Issues" del repositorio (GitHub lo envía por correo) y lo
+# cierra solo cuando una revisión posterior sale bien.
+
+on:
+  schedule:
+    - cron: '23 11 * * *' # 6:23 a. m., hora de Perú
+  workflow_run:
+    workflows: ['Publicar en GitHub Pages']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      simular_fallo:
+        description: 'Probar el aviso (simula un fallo; el sitio no se toca)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: revision
+  cancel-in-progress: false
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      INFORME: ${{ runner.temp }}/informe.md
+      ETIQUETA: revision-automatica
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Preparar el navegador de prueba
+        run: npm install --no-save --no-audit --no-fund playwright-core@1
+      - name: Revisar el sitio
+        id: revision
+        continue-on-error: true
+        env:
+          SIMULAR_FALLO: ${{ inputs.simular_fallo && '1' || '0' }}
+        run: node herramientas/revisar_sitio.mjs
+      - name: Abrir o cerrar el aviso
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULTADO: ${{ steps.revision.outcome }}
+          SIMULADO: ${{ inputs.simular_fallo && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          hoy=$(TZ=America/Lima date +%d/%m/%Y)
+          abierto=$(gh api "$repo/issues?labels=$ETIQUETA&state=open&per_page=1" -q '.[0].number // empty')
+          if [ "$RESULTADO" = failure ]; then
+            [ -f "$INFORME" ] || echo "La revisión no pudo terminar. Vea el detalle en $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > "$INFORME"
+            if [ -n "$abierto" ]; then
+              gh api "$repo/issues/$abierto/comments" -F body=@"$INFORME" -q .html_url
+            else
+              gh api "$repo/labels" -f name="$ETIQUETA" -f color=B60205 -f description='Aviso de la revisión diaria del sitio' >/dev/null 2>&1 || true
+              if [ "$SIMULADO" = 1 ]; then titulo="PRUEBA del aviso automático (el sitio funciona bien)"; else titulo="El sitio web tiene un problema ($hoy)"; fi
+              gh api "$repo/issues" -f title="$titulo" -f "labels[]=$ETIQUETA" -F body=@"$INFORME" -q .html_url
+            fi
+          elif [ "$RESULTADO" = success ] && [ -n "$abierto" ]; then
+            gh api "$repo/issues/$abierto/comments" -f body="La revisión del $hoy salió bien: el sitio funciona con normalidad. Este aviso se cierra solo." >/dev/null
+            gh api -X PATCH "$repo/issues/$abierto" -f state=closed -f state_reason=completed -q .html_url
+          fi
+      - name: Marcar la revisión como fallida
+        if: always() && steps.revision.outcome != 'success'
+        run: exit 1

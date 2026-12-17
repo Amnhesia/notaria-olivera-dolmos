@@ -23,6 +23,13 @@ mkdir -p web/videos
 
 # Portada: Plaza de Armas de Sicuani, de 0:12 a 2:21 (129 s), horizontal.
 INI=12; FIN=141; DUR=$((FIN - INI))
+# El original tiene un destello blanco entre dos tomas (de 99,5 a 100,42 s del tramo, o sea
+# hacia 1:51 del video). Se quita y las dos tomas se unen con un fundido de medio segundo.
+D_INI=99.5; D_FIN=100.42; D_F=0.5
+D_OFF=$(awk -v a=$D_INI -v f=$D_F 'BEGIN{printf "%.2f", a - f}')
+DUR_S=$(awk -v d=$DUR -v a=$D_INI -v b=$D_FIN -v f=$D_F 'BEGIN{printf "%.2f", d - (b - a) - f}')
+SAL_S=$(awk -v d="$DUR_S" 'BEGIN{printf "%.2f", d - 1}')
+SIN_DESTELLO="fps=24,split[a][b];[a]trim=end=$D_INI,setpts=PTS-STARTPTS[a1];[b]trim=start=$D_FIN,setpts=PTS-STARTPTS[b1];[a1][b1]xfade=transition=fade:duration=$D_F:offset=$D_OFF"
 # Arco: Plaza de Armas del Cusco, desde el inicio (sin los últimos 0,3 s), vertical.
 DURC=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$CUSCO")
 FINC=$(awk -v d="$DURC" 'BEGIN{printf "%.2f", d - 0.3}')
@@ -40,7 +47,7 @@ else
 fi
 
 ffmpeg -loglevel error -y "${S_IN[@]}" -an \
-  -vf "$S_VF,fps=24,fade=t=in:st=0:d=0.8,fade=t=out:st=$((DUR - 1)):d=0.9,format=yuv420p" \
+  -filter_complex "[0:v]$SIN_DESTELLO,$S_VF,fade=t=in:st=0:d=0.8,fade=t=out:st=$SAL_S:d=0.9,format=yuv420p[v]" -map "[v]" \
   -c:v libx264 -preset veryslow -crf $S_CRF -profile:v high -g 48 -movflags +faststart \
   web/videos/sicuani.mp4
 ffmpeg -loglevel error -y -ss 1.2 -i web/videos/sicuani.mp4 -frames:v 1 -q:v 6 web/videos/sicuani.jpg

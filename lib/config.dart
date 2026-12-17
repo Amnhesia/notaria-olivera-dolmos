@@ -39,6 +39,10 @@ class Config {
     ('Banco de la Nación', 'Pagos y bancarización', 'Banco de la Nación, Sicuani'),
   ];
 
+  /// Explicación de términos ("¿Qué significa?") junto a cada requisito.
+  /// Con `false` solo se ve entrando con `?vista=explicaciones` (para revisarla antes de publicarla).
+  static const explicacionesPublicadas = false;
+
   static const mensajeGeneral = 'Hola, Notaría Jonathan Olivera Dolmos. Quisiera hacer una consulta.';
 
   /// Videos decorativos de fondo (con crédito a sus autores en el pie de página).

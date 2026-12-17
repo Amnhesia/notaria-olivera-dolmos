@@ -6,10 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import 'config.dart';
 import 'enlaces.dart';
 import 'estadisticas.dart';
+import 'glosario.dart';
 import 'imprimir.dart';
 import 'mapa_google.dart';
 import 'marcas.dart';
 import 'models.dart';
+import 'situaciones.dart';
 import 'theme.dart';
 import 'tramites.dart';
 import 'video_fondo.dart';
@@ -600,7 +602,26 @@ class _SeccionTramitesState extends State<SeccionTramites> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const EncabezadoSeccion(etiqueta: 'Trámites y requisitos', titulo: '¿Qué trámite necesita realizar?'),
-            const SizedBox(height: 48),
+            const SizedBox(height: 26),
+            Center(
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 16,
+                runSpacing: 12,
+                children: [
+                  Text('¿No sabe cómo se llama su trámite?', style: T.cuerpo(15.5, color: C.cafe)),
+                  Boton(
+                    texto: 'Buscar por situación',
+                    estilo: EstiloBoton.bordeOscuro,
+                    icon: Icons.explore_outlined,
+                    compacto: true,
+                    onTap: () => elegirSituacion(context),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 40),
             Container(
               decoration: const BoxDecoration(
                 border: Border(bottom: BorderSide(color: C.linea)),
@@ -1050,9 +1071,8 @@ class _DialogoTramiteState extends State<_DialogoTramite> {
                             Boton(
                               texto: 'Consultar este trámite',
                               onTap: () => abrir(
-                                whatsappUri(
-                                  'Hola, Notaría Jonathan Olivera Dolmos. Quisiera información sobre el trámite de: *${t.titulo}*. ¿Me pueden indicar requisitos y costo?',
-                                ),
+                                whatsappUri(mensajeConsulta(t, marcas)),
+                                accion: marcas.cuantos > 0 ? 'clic/whatsapp-con-lista' : null,
                               ),
                             ),
                             Boton(
@@ -1069,6 +1089,13 @@ class _DialogoTramiteState extends State<_DialogoTramite> {
                             ),
                           ],
                         ),
+                        if (marcas.cuantos > 0) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            'Al consultar por WhatsApp, su mensaje indicará qué requisitos ya tiene y cuáles le faltan.',
+                            style: T.cuerpo(13, color: C.cafeTexto),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -1096,6 +1123,7 @@ class _Requisito extends StatefulWidget {
 
 class _RequisitoState extends State<_Requisito> {
   bool hover = false;
+  late final terminos = terminosEn(widget.texto);
   @override
   Widget build(BuildContext context) {
     final si = widget.marcado;
@@ -1144,6 +1172,18 @@ class _RequisitoState extends State<_Requisito> {
                 Expanded(
                   child: Text(widget.texto, style: T.cuerpo(15.5, color: si ? C.cafeTexto : C.cafe, height: 1.55)),
                 ),
+                if (terminos.isNotEmpty)
+                  Tooltip(
+                    message: '¿Qué significa?',
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => explicarTerminos(context, terminos),
+                      child: const Padding(
+                        padding: EdgeInsets.fromLTRB(12, 1, 2, 6),
+                        child: Icon(Icons.help_outline_rounded, size: 21, color: C.cobreTexto),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1151,6 +1191,106 @@ class _RequisitoState extends State<_Requisito> {
       ),
     );
   }
+}
+
+/// Ventana que explica, en palabras sencillas, los términos de un requisito.
+Future<void> explicarTerminos(BuildContext context, List<Termino> terminos) {
+  contarAccion('glosario/${rutaDe(terminos.first.nombre)}', terminos.map((t) => t.nombre).join(', '));
+  final m = esMovil(context);
+  return showDialog(
+    context: context,
+    barrierColor: C.cafe.withValues(alpha: .55),
+    builder: (ctx) => Center(
+      child: Padding(
+        padding: EdgeInsets.all(m ? 16 : 24),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 500, maxHeight: MediaQuery.sizeOf(ctx).height * .86),
+          child: Material(
+            color: C.papel,
+            borderRadius: BorderRadius.circular(4),
+            clipBehavior: Clip.antiAlias,
+            child: Container(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: C.cobre, width: 3)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(m ? 22 : 30, 18, m ? 10 : 18, 0),
+                    child: Row(
+                      children: [
+                        Expanded(child: Text('¿QUÉ SIGNIFICA?', style: T.etiqueta(size: 11))),
+                        IconButton(
+                          tooltip: 'Cerrar',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          icon: const Icon(Icons.close_rounded, color: C.cafe, size: 22),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(m ? 22 : 30, 6, m ? 22 : 30, m ? 22 : 28),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final (i, t) in terminos.indexed) ...[
+                            if (i > 0)
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 16),
+                                child: Divider(color: C.linea, height: 1),
+                              ),
+                            Text(t.nombre, style: T.titulo(m ? 18 : 19.5)),
+                            const SizedBox(height: 7),
+                            Text(t.que, style: T.cuerpo(15, color: C.cafe, height: 1.6)),
+                            if (t.donde != null) ...[
+                              const SizedBox(height: 10),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 2),
+                                    child: Icon(Icons.place_outlined, size: 17, color: C.cobreTexto),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text.rich(
+                                      TextSpan(
+                                        style: T.cuerpo(14.5, height: 1.55),
+                                        children: [
+                                          TextSpan(
+                                            text: 'Dónde se consigue: ',
+                                            style: T.cuerpo(14.5, color: C.cafe, w: FontWeight.w600, height: 1.55),
+                                          ),
+                                          TextSpan(text: t.donde),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
+                          const SizedBox(height: 20),
+                          Text(
+                            'Es una explicación general. Si tiene dudas sobre su caso, escríbanos.',
+                            style: T.cuerpo(13, color: C.cafeTexto),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _EnlaceTexto extends StatelessWidget {
@@ -1169,6 +1309,205 @@ class _EnlaceTexto extends StatelessWidget {
           style: T
               .cuerpo(13, color: C.cobreTexto, w: FontWeight.w600)
               .copyWith(decoration: TextDecoration.underline, decorationColor: C.cobreTexto),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Ventana de búsqueda por situación: primero la situación de la persona y luego los trámites que le sirven.
+Future<void> elegirSituacion(BuildContext context) async {
+  contarAccion('situacion/abrir');
+  final t = await showDialog<Tramite>(
+    context: context,
+    barrierColor: C.cafe.withValues(alpha: .72),
+    builder: (_) => const _DialogoSituaciones(),
+  );
+  if (t != null && context.mounted) await mostrarTramite(context, t);
+}
+
+class _DialogoSituaciones extends StatefulWidget {
+  const _DialogoSituaciones();
+  @override
+  State<_DialogoSituaciones> createState() => _DialogoSituacionesState();
+}
+
+class _DialogoSituacionesState extends State<_DialogoSituaciones> {
+  Situacion? elegida;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = esMovil(context);
+    final pad = m ? 22.0 : 34.0;
+    final s = elegida;
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(m ? 12 : 24),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 640, maxHeight: MediaQuery.sizeOf(context).height * .92),
+          child: Material(
+            color: C.papel,
+            borderRadius: BorderRadius.circular(4),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  color: C.cafe,
+                  padding: EdgeInsets.fromLTRB(pad, 24, 14, 22),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(s == null ? 'BÚSQUEDA POR SITUACIÓN' : 'SU SITUACIÓN', style: T.etiqueta(color: C.cobre, size: 11)),
+                            const SizedBox(height: 10),
+                            Text(
+                              s == null ? '¿Cuál es su situación?' : s.texto,
+                              style: T.display(m ? 22 : 27, color: C.crema, w: FontWeight.w300),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Cerrar',
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.close_rounded, color: C.crema),
+                      ),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(pad, s == null ? 10 : 20, pad, 26),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      child: s == null
+                          ? Column(
+                              key: const ValueKey('lista'),
+                              children: [
+                                for (final (i, x) in situaciones.indexed)
+                                  _FilaOpcion(
+                                    icono: x.icono,
+                                    titulo: x.texto,
+                                    ultimo: i == situaciones.length - 1,
+                                    onTap: () {
+                                      contarAccion('situacion/${rutaDe(x.texto)}', x.texto);
+                                      setState(() => elegida = x);
+                                    },
+                                  ),
+                              ],
+                            )
+                          : Column(
+                              key: ValueKey(s.texto),
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  s.opciones.length == 1
+                                      ? 'Este es el trámite que le sirve:'
+                                      : 'Estos trámites le pueden servir. Elija uno para ver sus requisitos:',
+                                  style: T.cuerpo(15, height: 1.55),
+                                ),
+                                const SizedBox(height: 8),
+                                for (final (i, t) in s.opciones.indexed)
+                                  _FilaOpcion(
+                                    icono: iconosCat[t.cat]!,
+                                    titulo: t.titulo,
+                                    detalle: t.desc,
+                                    ultimo: i == s.opciones.length - 1,
+                                    onTap: () => Navigator.of(context).pop(t),
+                                  ),
+                                const SizedBox(height: 18),
+                                Wrap(
+                                  spacing: 12,
+                                  runSpacing: 12,
+                                  children: [
+                                    Boton(
+                                      texto: 'Otra situación',
+                                      estilo: EstiloBoton.bordeOscuro,
+                                      icon: Icons.arrow_back_rounded,
+                                      compacto: true,
+                                      onTap: () => setState(() => elegida = null),
+                                    ),
+                                    Boton(
+                                      texto: 'No es mi caso: consultar',
+                                      compacto: true,
+                                      onTap: () => abrir(
+                                        whatsappUri(
+                                          'Hola, Notaría Jonathan Olivera Dolmos. Mi situación es: ${s.texto}. ¿Qué trámite necesito?',
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fila que se puede tocar: un ícono, un título, un detalle opcional y una flecha.
+class _FilaOpcion extends StatefulWidget {
+  const _FilaOpcion({required this.icono, required this.titulo, required this.onTap, required this.ultimo, this.detalle});
+  final IconData icono;
+  final String titulo;
+  final String? detalle;
+  final bool ultimo;
+  final VoidCallback onTap;
+  @override
+  State<_FilaOpcion> createState() => _FilaOpcionState();
+}
+
+class _FilaOpcionState extends State<_FilaOpcion> {
+  bool hover = false;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => hover = true),
+      onExit: (_) => setState(() => hover = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+          decoration: BoxDecoration(
+            color: hover ? C.fondo : C.fondo.withValues(alpha: 0),
+            border: widget.ultimo ? null : const Border(bottom: BorderSide(color: C.linea)),
+          ),
+          child: Row(
+            children: [
+              Icon(widget.icono, size: 23, color: C.cobreTexto),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.titulo,
+                      style: T.cuerpo(16, color: C.cafe, w: widget.detalle == null ? FontWeight.w500 : FontWeight.w600, height: 1.4),
+                    ),
+                    if (widget.detalle != null) ...[const SizedBox(height: 3), Text(widget.detalle!, style: T.cuerpo(14, height: 1.5))],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Icon(Icons.arrow_forward_rounded, size: 19, color: hover ? C.cobre : C.cobre.withValues(alpha: .6)),
+            ],
+          ),
         ),
       ),
     ),
