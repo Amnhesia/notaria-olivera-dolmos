@@ -46,3 +46,11 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Bot de WhatsApp: el cerebro se compila (bash bot/compilar.sh) y no se guarda en el repositorio.
+/bot/src/cerebro.js
+/bot/src/cerebro.js.deps
+/bot/src/cerebro.js.map
+/bot/.wrangler/
+/bot/node_modules/
+.dev.vars

@@ -1,10 +1,6 @@
 // ===================================================================
 //  DATOS DE LA NOTARÍA: cambie aquí el número, la dirección o el pin.
 // ===================================================================
-import 'package:url_launcher/url_launcher.dart';
-
-import 'estadisticas.dart';
-
 class Config {
   static const nombre = 'Notaría Jonathan Olivera Dolmos';
   static const notario = 'Jonathan Olivera Dolmos';
@@ -20,6 +16,9 @@ class Config {
 
   /// Dominio propio (aún no activo; por ahora el sitio está en GitHub Pages).
   static const web = 'www.jonathanoliveranotario.pe';
+
+  /// Dirección pública de esta página (la usa el bot de WhatsApp para enviar enlaces). Termina en "/".
+  static const sitio = 'https://amnhesia.github.io/notaria-olivera-dolmos/';
 
   static const direccion = 'Jirón Bolognesi 136';
   static const ciudad = 'Sicuani - Canchis - Cusco';
@@ -102,12 +101,6 @@ String mapaEmbebido(String consulta, {int zoom = 17}) =>
 
 Uri get telefonoUri => Uri.parse('tel:${Config.telefono}');
 Uri get correoUri => Uri.parse('mailto:${Config.correo}');
-
-/// Abre un enlace en otra pestaña o aplicación. [accion] cambia el nombre con que se cuenta el clic.
-Future<void> abrir(Uri uri, {String? accion}) {
-  contarAccion(accion ?? accionDeEnlace(uri));
-  return launchUrl(uri, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
-}
 
 /// Situación de la atención en un momento dado.
 enum Atencion { abierto, refrigerio, cerrado, feriado }

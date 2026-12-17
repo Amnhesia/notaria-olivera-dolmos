@@ -19,6 +19,9 @@ class Accion {
   final bool principal;
 }
 
+/// Qué clase de respuesta es. La página no lo usa; el bot de WhatsApp sí, para decidir cómo mostrarla.
+enum Clase { normal, saludo, cortesia, requisitos, contacto, catalogo, noEntendido }
+
 class Respuesta {
   const Respuesta(
     this.texto, {
@@ -28,6 +31,7 @@ class Respuesta {
     this.acciones = const [],
     this.sugerencias = const [],
     this.tramite,
+    this.clase = Clase.normal,
   });
 
   /// Texto principal. Admite **negrita**.
@@ -40,6 +44,7 @@ class Respuesta {
   final List<Accion> acciones;
   final List<String> sugerencias;
   final Tramite? tramite;
+  final Clase clase;
 }
 
 /// Secciones de la página, en el mismo orden que el menú.
@@ -425,6 +430,7 @@ class Asistente {
     ],
     pie: 'Escriba su consulta con sus propias palabras o elija una opción.',
     sugerencias: sugerenciasIniciales,
+    clase: Clase.saludo,
   );
 
   Respuesta responder(String entrada) {
@@ -448,10 +454,11 @@ class Asistente {
       return const Respuesta(
         '¡Con gusto! Si necesita algo más, aquí estoy. También puede escribirnos por WhatsApp y le atiende una persona del equipo.',
         sugerencias: sugerenciasIniciales,
+        clase: Clase.cortesia,
       );
     }
     if (tiene(['adios', 'chau', 'hasta luego', 'hasta pronto'])) {
-      return const Respuesta('¡Hasta pronto! Que tenga un buen día.');
+      return const Respuesta('¡Hasta pronto! Que tenga un buen día.', clase: Clase.cortesia);
     }
 
     // Por privacidad, primero: nunca se dan datos personales.
@@ -722,6 +729,7 @@ class Asistente {
       return const Respuesta(
         'Tenemos los requisitos de **62 trámites**. Escriba el nombre del suyo o elija uno de los más consultados:',
         sugerencias: _destacados,
+        clase: Clase.catalogo,
         acciones: [Accion('Ver todos los trámites', TipoAccion.irSeccion, seccion: Seccion.tramites)],
       );
     }
@@ -737,6 +745,7 @@ class Asistente {
         if (ultimo case final t?) ...['Pasos de ${t.titulo}', 'Requisitos de ${t.titulo}'],
         ...sugerenciasIniciales.take(ultimo == null ? 4 : 2),
       ],
+      clase: Clase.noEntendido,
     );
   }
 
@@ -759,6 +768,7 @@ class Asistente {
       Accion('Escribir por WhatsApp', TipoAccion.whatsapp, principal: true, mensaje: Config.mensajeGeneral),
       Accion('Llamar', TipoAccion.llamar),
     ],
+    clase: Clase.contacto,
   );
 
   Respuesta _respuestaTramite(Tramite t) {
@@ -775,6 +785,7 @@ class Asistente {
       ],
       sugerencias: const ['¿Cuál es el procedimiento?', '¿Cuánto cuesta?', '¿Cuánto demora?'],
       tramite: t,
+      clase: Clase.requisitos,
     );
   }
 

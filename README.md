@@ -93,6 +93,13 @@ requisitos y, cuando hace falta, deriva a WhatsApp. Por privacidad, nunca da dat
 del equipo ni de otras personas. La lógica está en `lib/asistente_logica.dart`, el conocimiento general y los
 pasos en `lib/asistente_conocimiento.dart`, y sus pruebas en `test/asistente_test.dart` (`flutter test`).
 
+Bot de WhatsApp (carpeta `bot/`, **construido y probado, pero aún apagado**): responde por WhatsApp lo mismo que
+el asistente de la página (requisitos completos de los 62 trámites, pasos, horario, ubicación), con la misma lógica
+y los mismos datos. Se calla 12 horas en un chat cuando escribe una persona de la notaría o cuando el cliente pide
+que le atienda una persona, y no guarda mensajes ni números. Para encenderlo hacen falta una cuenta de Cloudflare
+(gratis) y el número conectado a WhatsApp Business Platform, de Meta: los pasos, los costos y cómo probarlo sin
+WhatsApp están en [`bot/LEEME.md`](bot/LEEME.md).
+
 El encabezado tiene un menú desplegable en "Trámites" con el catálogo de los más solicitados
 (se editan en `_destacados`, en `lib/main.dart`). Además hay un botón flotante de WhatsApp.
 
@@ -114,6 +121,8 @@ El encabezado tiene un menú desplegable en "Trámites" con el catálogo de los 
 | Situaciones de la "Búsqueda por situación" | `lib/situaciones.dart` |
 | Explicaciones de términos ("¿Qué significa?") | `lib/glosario.dart`; se publican con `explicacionesPublicadas` en `lib/config.dart` |
 | Qué comprueba la revisión diaria | `herramientas/revisar_sitio.mjs` |
+| Cómo responde el bot de WhatsApp y cuándo calla | `lib/bot_whatsapp.dart` (guía: `bot/LEEME.md`) |
+| Dirección pública de la página (enlaces que envía el bot) | `lib/config.dart` (`Config.sitio`) |
 | Colores (paleta del brandboard) y tipografía | `lib/theme.dart` |
 | Logo, isotipo, greca y sello | `assets/svg/`, `assets/img/` |
 | Textos de cada sección | `lib/sections.dart` |
@@ -132,6 +141,9 @@ Si la notaría tiene ficha en Google Maps, puede poner su nombre en su lugar.
 
 Cada cambio que se sube a la rama `main` se compila y publica solo en
 GitHub Pages (ver `.github/workflows/deploy.yml`).
+
+Cuando cambian los trámites o el bot, `.github/workflows/bot.yml` prueba el bot de WhatsApp y, si ya están
+guardadas sus claves, lo vuelve a publicar para que responda igual que la página.
 
 ## Probar en su computadora
 

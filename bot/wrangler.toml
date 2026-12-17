@@ -1,0 +1,23 @@
+# Configuración del servidor del bot en Cloudflare Workers (plan gratuito).
+# Las claves NO van aquí: se guardan como secretos (vea bot/LEEME.md).
+name = "notaria-bot"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# Memoria de conversaciones: solo si una persona está atendiendo el chat y el último trámite
+# consultado; sin mensajes ni números. Cloudflare la crea sola la primera vez que se publica.
+[[kv_namespaces]]
+binding = "ESTADO"
+
+[vars]
+# "compartido": el personal atiende en el mismo número con la app WhatsApp Business.
+# "solo-bot":   el número es solo del bot.
+MODO = "compartido"
+# Para pausar el bot sin desconectarlo, cambie a "no" y vuelva a publicar.
+BOT_ACTIVO = "si"
+GRAPH_VERSION = "v26.0"
+
+# No se guardan registros de las visitas al servidor.
+[observability]
+enabled = false

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
+import 'abrir.dart';
 import 'config.dart';
 import 'enlaces.dart';
 import 'estadisticas.dart';
