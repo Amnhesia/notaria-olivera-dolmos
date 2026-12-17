@@ -1847,8 +1847,8 @@ class _VentanaCusco extends StatelessWidget {
             child: VideoFondo(
               video: Config.videoCusco,
               arco: true,
-              // Es un Short: YouTube dibuja abajo su botón de «me gusta» y el nombre del canal.
-              // Se muestra solo la parte de arriba (estatua y portales), sin esos botones.
+              // Con YouTube (un Short) se muestra solo la parte de arriba, para que no se vean
+              // su botón de «me gusta» ni el nombre del canal; con el archivo propio, todo.
               zoom: Config.videoCusco.archivo == null ? 1.4 : 1.0,
               foco: Config.videoCusco.archivo == null ? const Offset(.5, .2) : const Offset(.5, .4),
               altoMax: 1600,

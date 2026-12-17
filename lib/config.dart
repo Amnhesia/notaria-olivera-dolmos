@@ -42,8 +42,24 @@ class Config {
   /// Videos decorativos de fondo (con crédito a sus autores en el pie de página).
   /// Si [VideoDecorativo.archivo] está lleno se usa ese archivo del sitio (web/videos/),
   /// que carga mucho más rápido; si no, el video de YouTube en el tramo [inicio]–[fin].
-  static const videoSicuani = VideoDecorativo(id: 'vN0j_GSUDHk', inicio: 12, fin: 141, proporcion: 16 / 9, autor: 'JAIJO');
-  static const videoCusco = VideoDecorativo(id: 'hLGwlkGMxyE', inicio: 0, fin: 16.5, proporcion: 9 / 16, autor: 'DRONE CAPOS');
+  static const videoSicuani = VideoDecorativo(
+    id: 'vN0j_GSUDHk',
+    inicio: 12,
+    fin: 141,
+    proporcion: 16 / 9,
+    autor: 'JAIJO',
+    archivo: 'videos/sicuani.mp4',
+    poster: 'videos/sicuani.jpg',
+  );
+  static const videoCusco = VideoDecorativo(
+    id: 'hLGwlkGMxyE',
+    inicio: 0,
+    fin: 16.5,
+    proporcion: 9 / 16,
+    autor: 'DRONE CAPOS',
+    archivo: 'videos/cusco.mp4',
+    poster: 'videos/cusco.jpg',
+  );
 }
 
 /// Video usado como fondo decorativo: un archivo propio o, si no hay, uno de YouTube.
