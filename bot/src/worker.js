@@ -7,10 +7,11 @@
 // de cada chat (si una persona lo está atendiendo, el último trámite consultado) se guarda bajo una
 // clave que no permite saber de quién es, y se borra solo a los 7 días.
 //
-// Inteligencia artificial (opcional, con la clave ANTHROPIC_API_KEY): cuando el bot no entiende una
-// pregunta, se la pasa a Claude, de Anthropic, junto con la información pública de la notaría. Claude
-// solo recibe el texto de esa pregunta (nunca el número ni el nombre) y responde únicamente si esa
-// información alcanza; si no, el bot sigue como siempre y contesta una persona.
+// Inteligencia artificial (opcional): con la clave GEMINI_API_KEY usa Gemini, de Google; con
+// ANTHROPIC_API_KEY, Claude, de Anthropic. Cuando el bot no entiende una pregunta concreta, se la pasa
+// a la IA junto con la información pública de la notaría. La IA solo recibe el texto de esa pregunta
+// (nunca el número ni el nombre) y responde únicamente si esa información alcanza; si no, el bot
+// sigue como siempre y contesta una persona.
 import Anthropic from '@anthropic-ai/sdk';
 import './cerebro.js';
 
@@ -25,7 +26,12 @@ const CLAVES = ['WHATSAPP_TOKEN', 'WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN'
 /** Instrucciones e información de la notaría para la IA. Se arman una sola vez, al arrancar. */
 const IA = JSON.parse(globalThis.notariaBotIA());
 
-const MODELO_IA = 'claude-opus-5-5';
+/** Modelo de cada proveedor si no se elige otro (MODELO_GEMINI, MODELO_CLAUDE). */
+const MODELOS = { gemini: 'gemini-3.8-flash', claude: 'claude-opus-5-5' };
+const NOMBRES = { gemini: 'Gemini', claude: 'Claude' };
+
+/** Versión de la API de Gemini con la que se probó el formato de pedidos y respuestas. */
+const GEMINI_REVISION = '2026-05-20';
 
 /** Modelos a los que se les puede pedir que, si rechazan una consulta, la reintente otro modelo. */
 const CON_RESPALDO = new Set(['claude-opus-5-5', 'claude-opus-5', 'claude-fable-5-2', 'claude-fable-5-1', 'claude-sonnet-5-5']);
@@ -73,7 +79,7 @@ function resumen(env) {
     'Bot de WhatsApp de la notaría: en línea.',
     faltan.length ? `Faltan claves: ${faltan.join(', ')}.` : 'Claves: completas.',
     `Memoria de conversaciones: ${env.ESTADO ? 'sí' : 'no'}.`,
-    `Inteligencia artificial: ${iaActiva(env) ? `activa (${env.MODELO_IA || MODELO_IA})` : 'apagada'}.`,
+    `Inteligencia artificial: ${iaActiva(env) ? `activa (${NOMBRES[proveedorIA(env)]}, ${modeloIA(env)})` : 'apagada'}.`,
     `Modo: ${env.MODO === 'solo-bot' ? 'número solo del bot' : 'número compartido con el personal'}.`,
     `Estado: ${env.BOT_ACTIVO === 'no' ? 'en pausa' : 'activo'}.`,
     '',
@@ -216,18 +222,31 @@ async function llamar(env, cuerpo) {
 
 // ───────────────────────────── Inteligencia artificial ─────────────────────────────
 
-function iaActiva(env) {
-  return Boolean(env.ANTHROPIC_API_KEY) && env.IA_ACTIVA !== 'no' && Boolean(env.ESTADO);
+/** Qué IA se usa: la elegida en PROVEEDOR_IA si tiene su clave; si no, Gemini o Claude, según la clave que haya. */
+function proveedorIA(env) {
+  if (env.IA_ACTIVA === 'no' || !env.ESTADO) return null;
+  const hay = { gemini: Boolean(env.GEMINI_API_KEY), claude: Boolean(env.ANTHROPIC_API_KEY) };
+  if (hay[env.PROVEEDOR_IA]) return env.PROVEEDOR_IA;
+  return hay.gemini ? 'gemini' : hay.claude ? 'claude' : null;
+}
+
+const iaActiva = (env) => proveedorIA(env) !== null;
+
+function modeloIA(env) {
+  const p = proveedorIA(env);
+  return (p === 'gemini' ? env.MODELO_GEMINI : env.MODELO_CLAUDE) || MODELOS[p];
 }
 
 /** "2026-12-17" en hora de Perú: la clave del contador diario. */
 const diaPeru = (ahora) => new Date((ahora - 5 * 3600) * 1000).toISOString().slice(0, 10);
 
 /**
- * Le pasa la consulta a Claude. Devuelve `{responder, respuesta, tramite}`, o `null` si no hubo
+ * Le pasa la consulta a la IA. Devuelve `{responder, respuesta, tramite}`, o `null` si no hubo
  * respuesta (tope diario, error, rechazo o respuesta mal formada).
  */
 export async function preguntarIA(consulta, env, ahora = Math.floor(Date.now() / 1000)) {
+  const proveedor = proveedorIA(env);
+  if (!proveedor) return null;
   const contador = `ia:dia:${diaPeru(ahora)}`;
   const tope = Number(env.IA_MAX_DIA) || IA_MAX_DIA;
   let usadas = 0;
@@ -247,7 +266,21 @@ export async function preguntarIA(consulta, env, ahora = Math.floor(Date.now() /
     return null;
   }
 
-  const modelo = env.MODELO_IA || MODELO_IA;
+  const texto = proveedor === 'gemini' ? await consultarGemini(consulta, env) : await consultarClaude(consulta, env);
+  if (texto === null) return null;
+  let j;
+  try {
+    j = JSON.parse(texto);
+  } catch {
+    return null;
+  }
+  if (typeof j?.responder !== 'boolean' || typeof j.respuesta !== 'string' || typeof j.tramite !== 'string') return null;
+  return { responder: j.responder && j.respuesta.trim() !== '', respuesta: j.respuesta, tramite: j.tramite };
+}
+
+/** Claude, de Anthropic. Devuelve el texto de la respuesta (un JSON), o `null`. */
+async function consultarClaude(consulta, env) {
+  const modelo = env.MODELO_CLAUDE || MODELOS.claude;
   const cliente = new Anthropic({
     apiKey: env.ANTHROPIC_API_KEY,
     baseURL: env.ANTHROPIC_URL || 'https://api.anthropic.com',
@@ -286,18 +319,72 @@ export async function preguntarIA(consulta, env, ahora = Math.floor(Date.now() /
       `caché escrita ${u.cache_creation_input_tokens ?? 0}, salida ${u.output_tokens ?? 0}`,
   );
   if (r.stop_reason !== 'end_turn') return null; // rechazo ("refusal"), respuesta cortada, etc.
-  const texto = r.content
+  return r.content
     .filter((b) => b.type === 'text')
     .map((b) => b.text)
     .join('');
-  let j;
-  try {
-    j = JSON.parse(texto);
-  } catch {
-    return null;
+}
+
+/** Qué significa cada error de Gemini, para el registro (sin textos de la consulta). */
+const ERRORES_GEMINI = {
+  400: 'pedido no válido',
+  401: 'clave no válida',
+  402: 'sin saldo: cargue crédito en Google AI Studio',
+  403: 'clave sin permiso para la API de Gemini',
+  404: 'modelo no encontrado',
+  429: 'límite de uso de Google',
+};
+
+/** Gemini, de Google (API "Interactions"). Devuelve el texto de la respuesta (un JSON), o `null`. */
+async function consultarGemini(consulta, env) {
+  const pedido = {
+    model: env.MODELO_GEMINI || MODELOS.gemini,
+    system_instruction: IA.instrucciones,
+    input: consulta,
+    response_format: { type: 'text', mime_type: 'application/json', schema: IA.esquema },
+    generation_config: { thinking_level: env.IA_PENSAMIENTO || 'low', max_output_tokens: 8000 },
+    // Que Google no guarde la conversación (si no se pide, la guarda hasta 55 días).
+    store: false,
+  };
+  const url = `${env.GEMINI_URL || 'https://generativelanguage.googleapis.com'}/v1beta/interactions`;
+  for (let intento = 1; ; intento++) {
+    let r, j;
+    try {
+      r = await fetch(url, {
+        method: 'POST',
+        headers: { 'x-goog-api-key': env.GEMINI_API_KEY, 'content-type': 'application/json', 'api-revision': GEMINI_REVISION },
+        body: JSON.stringify(pedido),
+        signal: AbortSignal.timeout(25_000),
+      });
+      j = await r.json().catch(() => null);
+    } catch (e) {
+      console.log(`ia: Gemini no respondió (${e?.name ?? 'error'})`);
+      return null;
+    }
+    if (!r.ok) {
+      // Un reintento si Google está saturado; nunca se registra el detalle (podría citar la consulta).
+      if ((r.status === 429 || r.status >= 500) && intento === 1) {
+        await new Promise((listo) => setTimeout(listo, 1500));
+        continue;
+      }
+      const que = ERRORES_GEMINI[r.status] ?? 'error del servicio';
+      console.log(`ia: Gemini ${[r.status, j?.error?.status].filter(Boolean).join(' ')} (${que})`);
+      return null;
+    }
+    const u = j?.usage ?? {};
+    console.log(
+      `ia: ${j?.status ?? '?'} · entrada ${u.total_input_tokens ?? 0}, caché leída ${u.total_cached_tokens ?? 0}, ` +
+        `razonamiento ${u.total_thought_tokens ?? 0}, salida ${u.total_output_tokens ?? 0}`,
+    );
+    if (j?.status !== 'completed') return null; // cortada ("incomplete"), fallida, etc.
+    const texto = (j.steps ?? [])
+      .filter((p) => p?.type === 'model_output')
+      .flatMap((p) => p.content ?? [])
+      .filter((c) => c?.type === 'text' && typeof c.text === 'string')
+      .map((c) => c.text)
+      .join('');
+    return texto || (typeof j.output_text === 'string' ? j.output_text : null);
   }
-  if (typeof j?.responder !== 'boolean' || typeof j.respuesta !== 'string' || typeof j.tramite !== 'string') return null;
-  return { responder: j.responder && j.respuesta.trim() !== '', respuesta: j.respuesta, tramite: j.tramite };
 }
 
 // ───────────────────────────── Firmas y claves ─────────────────────────────

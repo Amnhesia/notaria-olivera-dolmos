@@ -66,17 +66,19 @@ jobs:
           WHATSAPP_APP_SECRET: ${{ secrets.WHATSAPP_APP_SECRET }}
           WHATSAPP_VERIFY_TOKEN: ${{ secrets.WHATSAPP_VERIFY_TOKEN }}
           WHATSAPP_PHONE_ID: ${{ secrets.WHATSAPP_PHONE_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           node -e '
             const claves = {};
             const whatsapp = ["WHATSAPP_TOKEN", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN", "WHATSAPP_PHONE_ID"];
-            for (const k of [...whatsapp, "ANTHROPIC_API_KEY"]) {
+            for (const k of [...whatsapp, "GEMINI_API_KEY", "ANTHROPIC_API_KEY"]) {
               if (process.env[k]) claves[k] = process.env[k];
             }
             require("fs").writeFileSync(process.env.RUNNER_TEMP + "/claves.json", JSON.stringify(claves));
             const faltan = whatsapp.filter((k) => !claves[k]).length;
-            console.log(claves.ANTHROPIC_API_KEY ? "Inteligencia artificial: con clave." : "Inteligencia artificial: sin clave (apagada).");
+            const ia = [claves.GEMINI_API_KEY && "Gemini", claves.ANTHROPIC_API_KEY && "Claude"].filter(Boolean);
+            console.log(ia.length ? `Inteligencia artificial: con clave de ${ia.join(" y ")}.` : "Inteligencia artificial: sin clave (apagada).");
             console.log(faltan ? `::warning title=Bot::Faltan ${faltan} claves de WhatsApp en los secretos del repositorio.` : "Claves de WhatsApp: completas.");
           '
           if [ "$(node -p 'Object.keys(require(process.env.RUNNER_TEMP + "/claves.json")).length')" != "0" ]; then

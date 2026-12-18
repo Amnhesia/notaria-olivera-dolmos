@@ -30,6 +30,23 @@ function claude(contenido, { stop = 'end_turn' } = {}) {
     usage: { input_tokens: 120, output_tokens: 300, cache_read_input_tokens: 24000, cache_creation_input_tokens: 0 },
   };
 }
+/** Respuesta de Gemini (API Interactions) como la documenta Google. */
+function gemini(contenido, { estado = 'completed', pasos } = {}) {
+  const texto = typeof contenido === 'string' ? contenido : JSON.stringify(contenido);
+  return {
+    id: 'v1_prueba',
+    object: 'interaction',
+    status: estado,
+    model: 'gemini-3.8-flash',
+    created: '2026-12-18T15:01:45Z',
+    updated: '2026-12-18T15:01:46Z',
+    steps: pasos ?? [
+      { type: 'thought', summary: [] },
+      { type: 'model_output', content: [{ type: 'text', text: texto }] },
+    ],
+    usage: { total_input_tokens: 24120, total_cached_tokens: 23900, total_thought_tokens: 210, total_output_tokens: 140, total_tokens: 24470 },
+  };
+}
 const registroReal = console.log;
 
 function memoria() {
@@ -374,7 +391,7 @@ test('IA: topes por chat y por día', async () => {
 
 test('IA: otro modelo, sin respaldo si el modelo no lo admite', async () => {
   respuestaIA.cuerpo = claude({ responder: false, respuesta: '', tramite: '' });
-  await entregar(conIA({ MODELO_IA: 'claude-haiku-5-5', IA_ESFUERZO: 'low' }), aviso([texto(PREGUNTA)]));
+  await entregar(conIA({ MODELO_CLAUDE: 'claude-haiku-5-5', IA_ESFUERZO: 'low' }), aviso([texto(PREGUNTA)]));
   const { url, cuerpo } = pedidosIA[0];
   assert.equal(cuerpo.model, 'claude-haiku-5-5');
   assert.equal(cuerpo.fallbacks, undefined);
@@ -384,7 +401,7 @@ test('IA: otro modelo, sin respaldo si el modelo no lo admite', async () => {
 
 test('IA: la página de estado dice si está activa', async () => {
   const t = await (await servidor.fetch(new Request('https://bot.ejemplo/'), conIA(), {})).text();
-  assert.match(t, /Inteligencia artificial: activa \(claude-opus-5-5\)\./);
+  assert.match(t, /Inteligencia artificial: activa \(Claude, claude-opus-5-5\)\./);
   assert.ok(!t.includes('clave-ia'));
   const t2 = await (await servidor.fetch(new Request('https://bot.ejemplo/'), entorno(), {})).text();
   assert.match(t2, /Inteligencia artificial: apagada\./);
@@ -398,4 +415,102 @@ test('IA: también responde lo que el bot no entiende', async () => {
   assert.equal(pedidosIA.length, 1);
   assert.ok(!pedidosIA[0].cuerpo.messages[0].content.includes('Respuesta general'));
   assert.match(envios.at(-1).cuerpo.text.body, /^Puede pedir una copia certificada/);
+});
+
+// ───────────────────────────── Gemini, de Google ─────────────────────────────
+
+const conGemini = (extra = {}) => entorno({ GEMINI_API_KEY: 'clave-gemini', GEMINI_URL: 'https://ia.prueba', ...extra });
+
+test('Gemini: mismo comportamiento, con la información de la notaría y sin guardar la conversación', async () => {
+  const env = conGemini();
+  await entregar(env, aviso([texto('compraventa de terreno')]));
+  assert.equal(pedidosIA.length, 0, 'lo que el bot sabe no pasa por la IA');
+
+  respuestaIA.cuerpo = gemini({
+    responder: true,
+    respuesta: 'Sí: si está casado, su esposa también debe **firmar**, salvo separación de patrimonios inscrita.',
+    tramite: 'Compraventa de inmueble',
+  });
+  await entregar(env, aviso([texto(PREGUNTA)]));
+  assert.equal(pedidosIA.length, 1);
+  const { url, cabeceras, cuerpo } = pedidosIA[0];
+  assert.equal(url, 'https://ia.prueba/v1beta/interactions');
+  assert.equal(cabeceras.get('x-goog-api-key'), 'clave-gemini');
+  assert.equal(cabeceras.get('api-revision'), '2026-05-20');
+  assert.equal(cuerpo.model, 'gemini-3.8-flash');
+  assert.equal(cuerpo.store, false, 'Google no debe guardar la conversación');
+  assert.match(cuerpo.system_instruction, /INFORMACIÓN DE LA NOTARÍA[\s\S]*Compraventa de inmueble[\s\S]*Sucesión intestada/);
+  assert.match(cuerpo.input, /Respuesta general que encontró el otro programa[\s\S]*<mensaje>\nSi soy casado/);
+  assert.deepEqual(Object.keys(cuerpo.response_format), ['type', 'mime_type', 'schema']);
+  assert.equal(cuerpo.response_format.mime_type, 'application/json');
+  assert.deepEqual(cuerpo.response_format.schema.required, ['responder', 'respuesta', 'tramite']);
+  assert.deepEqual(cuerpo.generation_config, { thinking_level: 'low', max_output_tokens: 8000 });
+
+  assert.equal(envios.length, 2, 'una sola respuesta: la de la IA');
+  const r = envios.at(-1).cuerpo.text.body;
+  assert.match(r, /^Sí: si está casado, su esposa también debe \*firmar\*/);
+  assert.match(r, /Requisitos completos de \*Compraventa de inmueble\*: escriba \*1\*/);
+  assert.match(r, /inteligencia artificial/);
+});
+
+test('Gemini: solo va la pregunta; el registro anota tokens y no textos', async () => {
+  respuestaIA.cuerpo = gemini({ responder: true, respuesta: 'Respuesta de prueba suficientemente larga.', tramite: '' });
+  await entregar(conGemini(), aviso([texto(PREGUNTA)]));
+  const enviado = JSON.stringify(pedidosIA[0].cuerpo);
+  for (const dato of [TELEFONO, USUARIO, NUMERO_BOT, 'token-de-prueba', SECRETO]) assert.ok(!enviado.includes(dato), `no debe ir "${dato}"`);
+  const todo = registro.join('\n');
+  for (const dato of [TELEFONO, USUARIO, 'casado', 'Respuesta de prueba', 'clave-gemini']) assert.ok(!todo.includes(dato), `no debe registrarse "${dato}"`);
+  assert.ok(registro.includes('ia: completed · entrada 24120, caché leída 23900, razonamiento 210, salida 140'));
+});
+
+test('Gemini: si no responde, falla o se corta, el bot sigue como siempre', async () => {
+  const casos = [
+    { cuerpo: gemini({ responder: false, respuesta: '', tramite: '' }) },
+    { cuerpo: gemini('esto no es JSON') },
+    { cuerpo: gemini({ responder: true, respuesta: 'cortada…', tramite: '' }, { estado: 'incomplete' }) },
+    { cuerpo: gemini('', { estado: 'failed', pasos: [] }) },
+    { cuerpo: gemini('', { pasos: [] }) }, // sin texto (por ejemplo, bloqueada por seguridad)
+    { status: 400, cuerpo: { error: { code: 400, status: 'INVALID_ARGUMENT', message: 'detalle' } } },
+    { status: 402, cuerpo: { error: { code: 402, message: 'sin saldo' } } },
+    { status: 503, cuerpo: { error: { code: 503, status: 'UNAVAILABLE' } } },
+  ];
+  for (const caso of casos) {
+    respuestaIA = { status: 200, ...caso };
+    const nombre = JSON.stringify(caso).slice(0, 80);
+    envios = [];
+    pedidosIA = [];
+    await entregar(conGemini(), aviso([texto(PREGUNTA)]));
+    assert.equal(envios.length, 1, nombre);
+    assert.match(envios[0].cuerpo.text.body, GENERAL, nombre);
+    assert.equal(pedidosIA.length, caso.status === 503 ? 2 : 1, `${nombre}: un solo reintento, y solo si Google está saturado`);
+  }
+  assert.ok(registro.includes('ia: Gemini 402 (sin saldo: cargue crédito en Google AI Studio)'));
+  assert.ok(registro.includes('ia: Gemini 400 INVALID_ARGUMENT (pedido no válido)'));
+  assert.ok(!registro.join('\n').includes('detalle'));
+});
+
+test('Gemini: modelo y razonamiento configurables; con las dos claves elige PROVEEDOR_IA', async () => {
+  respuestaIA.cuerpo = gemini({ responder: false, respuesta: '', tramite: '' });
+  await entregar(conGemini({ MODELO_GEMINI: 'gemini-3.5-flash-lite', IA_PENSAMIENTO: 'minimal' }), aviso([texto(PREGUNTA)]));
+  assert.equal(pedidosIA[0].cuerpo.model, 'gemini-3.5-flash-lite');
+  assert.equal(pedidosIA[0].cuerpo.generation_config.thinking_level, 'minimal');
+
+  const ambas = (extra) => conGemini({ ANTHROPIC_API_KEY: 'clave-ia', ANTHROPIC_URL: 'https://ia.prueba', ...extra });
+  pedidosIA = [];
+  await entregar(ambas(), aviso([texto(PREGUNTA)]));
+  assert.equal(pedidosIA[0].url, 'https://ia.prueba/v1beta/interactions', 'con las dos claves, Gemini por defecto');
+  pedidosIA = [];
+  respuestaIA.cuerpo = claude({ responder: false, respuesta: '', tramite: '' });
+  await entregar(ambas({ PROVEEDOR_IA: 'claude' }), aviso([texto(PREGUNTA)]));
+  assert.equal(pedidosIA[0].url, 'https://ia.prueba/v1/messages');
+  pedidosIA = [];
+  respuestaIA.cuerpo = gemini({ responder: false, respuesta: '', tramite: '' });
+  await entregar(conGemini({ PROVEEDOR_IA: 'claude' }), aviso([texto(PREGUNTA)]));
+  assert.equal(pedidosIA[0].url, 'https://ia.prueba/v1beta/interactions', 'si falta la clave elegida, usa la que hay');
+});
+
+test('Gemini: la página de estado lo dice, sin mostrar la clave', async () => {
+  const t = await (await servidor.fetch(new Request('https://bot.ejemplo/'), conGemini(), {})).text();
+  assert.match(t, /Inteligencia artificial: activa \(Gemini, gemini-3\.8-flash\)\./);
+  assert.ok(!t.includes('clave-gemini'));
 });

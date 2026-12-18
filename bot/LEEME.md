@@ -49,7 +49,8 @@ El bot comparte el chat con las personas de la notaría. Reglas:
 
 ## Inteligencia artificial (opcional)
 
-Usa **Claude**, de Anthropic. Está hecha para no salirse del tema:
+Puede usar **Gemini**, de Google (clave `GEMINI_API_KEY`), o **Claude**, de Anthropic (clave
+`ANTHROPIC_API_KEY`); con cualquiera de las dos se comporta igual. Está hecha para no salirse del tema:
 
 - **Solo entra cuando hace falta:** preguntas concretas (siete palabras o más, con forma de pregunta) y preguntas
   que el bot normal no entiende. Los requisitos, el menú, el horario y la ubicación los sigue dando el bot normal,
@@ -59,23 +60,51 @@ Usa **Claude**, de Anthropic. Está hecha para no salirse del tema:
   página). Tiene prohibido inventar requisitos, montos, plazos o leyes.
 - **Prefiere no responder antes que adivinar:** si la información no alcanza, si piden un costo exacto, el estado de
   un trámite, consejo legal sobre un caso, datos de personas, o es otro tema, responde "no" y el bot sigue como
-  siempre (respuesta general o una persona). Si el modelo rechaza una consulta por sus filtros de seguridad, la
-  reintenta automáticamente el modelo que Anthropic recomienda; si tampoco responde, sigue el bot normal.
+  siempre (respuesta general o una persona). Si la IA falla, tarda, se queda sin saldo o rechaza la consulta, también
+  sigue el bot normal (con Claude, antes la reintenta el modelo que Anthropic recomienda).
 - **Avisa que es automática:** cada respuesta dice "Respuesta automática hecha con inteligencia artificial…" y
   ofrece *asesor* para hablar con una persona.
 - **No interrumpe al personal:** nunca se usa en chats que está atendiendo una persona.
-- **Privacidad:** a Anthropic solo se envía el texto de esa pregunta, la fecha y hora, y el nombre del último
+- **Privacidad:** a la IA solo se envía el texto de esa pregunta, la fecha y hora, y el nombre del último
   trámite consultado; nunca el número ni el nombre del cliente. Ojo: si el cliente escribe sus datos dentro de la
-  pregunta, esos datos sí van en el texto. No se guardan las preguntas ni las respuestas.
+  pregunta, esos datos sí van en el texto. El bot no guarda las preguntas ni las respuestas, y a Gemini le pide no
+  guardarlas (`store: false`).
 - **Topes de gasto:** como máximo 8 respuestas con IA por chat al día y 150 por día en todo el número
   (`IA_MAX_DIA` en `bot/wrangler.toml`); pasado el tope, sigue el bot normal.
 
-Para encenderla hace falta una clave de la API de Anthropic: cree una cuenta en <https://platform.claude.com>,
-cargue saldo, cree una clave ("API key") y guárdela en GitHub como secreto `ANTHROPIC_API_KEY` (igual que las de
-WhatsApp, más abajo). Sin esa clave, el bot funciona igual que antes, sin IA. Para apagarla: `IA_ACTIVA = "no"` en
-`bot/wrangler.toml`.
+**Qué recibe la IA, completo:** `node bot/contexto.mjs > CONTEXTO-IA.md` lo escribe en un archivo para leerlo
+(las instrucciones con toda la información de la notaría, el formato de respuesta y un ejemplo de consulta). No hay
+que copiarlo en ningún lado: el bot lo envía solo en cada consulta, y se arma con los datos de la página, así que
+al corregir un requisito en la página también queda corregido para la IA.
 
-En `bot/wrangler.toml` se elige el modelo (`MODELO_IA`) y cuánto razona (`IA_ESFUERZO`). Ver "Cuánto cuesta".
+### Encenderla con Gemini (Google)
+
+1. Entre a <https://aistudio.google.com/apikey> con la cuenta de Google de la notaría y pulse **Crear clave de API**
+   (*Create API key*). Si le pide restringirla, elija **Restringir a la API de Gemini**.
+2. **Active la facturación** de ese proyecto: en Google AI Studio, en *Proyectos* o en la página de claves, pulse
+   **Configurar facturación** (*Set up billing*), elija Perú, acepte las condiciones, ponga un medio de pago y haga
+   la primera recarga (normalmente desde US$ 5; el crédito vence a los 12 meses).
+   **No use el nivel gratuito para el bot:** según las condiciones de Google, en el nivel gratuito lo que se envía
+   puede usarse para mejorar sus productos y pueden leerlo revisores humanos, y piden no enviar información
+   personal ni confidencial. En el nivel de pago, Google no usa las consultas para eso.
+3. Copie la clave (botón **Copiar clave**) y guárdela en GitHub como secreto **`GEMINI_API_KEY`**: repositorio →
+   *Settings* → *Secrets and variables* → *Actions* → *New repository secret*. **Nunca** la envíe por chat, correo
+   ni foto; si alguna vez se ve en una captura, bórrela en AI Studio (*Borrar clave*) y cree otra.
+4. La próxima vez que se publique el bot, la IA queda encendida. En `https://notaria-bot.SU-SUBDOMINIO.workers.dev/`
+   debe leerse "Inteligencia artificial: activa (Gemini, …)".
+
+Si se acaba el saldo, Google deja de responder y el bot sigue como siempre, sin IA, hasta que se recargue.
+
+### Encenderla con Claude (Anthropic)
+
+Cree una cuenta en <https://platform.claude.com>, cargue saldo, cree una clave ("API key") y guárdela en GitHub como
+secreto `ANTHROPIC_API_KEY`. Si están las dos claves, se usa la de `PROVEEDOR_IA` en `bot/wrangler.toml`.
+
+### Ajustes
+
+En `bot/wrangler.toml`: el modelo (`MODELO_GEMINI` o `MODELO_CLAUDE`), cuánto razona (`IA_PENSAMIENTO` para Gemini,
+`IA_ESFUERZO` para Claude) y el tope diario (`IA_MAX_DIA`). Para apagarla sin borrar la clave: `IA_ACTIVA = "no"`.
+Sin ninguna clave, el bot funciona igual que antes, sin IA. Ver "Cuánto cuesta".
 
 ## Probarlo sin WhatsApp
 
@@ -93,7 +122,7 @@ consultarían (con `VER_IA=si` muestra además lo que se le enviaría).
 
 Pruebas automáticas: `flutter test test/bot_whatsapp_test.dart test/bot_ia_test.dart` (qué responde y cuándo
 consulta a la IA) y, después de `npm ci` en `bot/`, `node --test bot/pruebas/*.test.mjs` (el servidor: firma, envíos,
-silencio, privacidad y la IA con un Claude simulado).
+silencio, privacidad y la IA con un Gemini y un Claude simulados).
 
 ## Qué hace falta para encenderlo
 
@@ -147,7 +176,8 @@ Las claves **nunca** se escriben en el código ni se envían por chat o correo. 
 repositorio → *Settings* → *Secrets and variables* → *Actions* → *New repository secret*. Son seis:
 
 `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET`,
-`WHATSAPP_PHONE_ID`, `WHATSAPP_VERIFY_TOKEN` y, si quiere la inteligencia artificial, `ANTHROPIC_API_KEY`.
+`WHATSAPP_PHONE_ID`, `WHATSAPP_VERIFY_TOKEN` y, si quiere la inteligencia artificial, `GEMINI_API_KEY`
+(o `ANTHROPIC_API_KEY`).
 
 Luego, en la pestaña *Actions*, ejecute **Bot de WhatsApp** (*Run workflow*). Ese proceso prueba el bot,
 lo publica en Cloudflare y le entrega las claves. Desde entonces se vuelve a publicar solo cada vez que cambian
@@ -180,17 +210,22 @@ Al abrir `https://notaria-bot.SU-SUBDOMINIO.workers.dev/` debe leerse "en línea
   hay que confirmarla en esa página al activar. El bot está hecho para gastar pocas: una respuesta por consulta
   y ninguna a "gracias", emojis o conversaciones que ya atiende una persona.
 - Los mensajes que el personal envía desde la app no se cobran.
-- **Inteligencia artificial (solo si se enciende):** se paga a Anthropic por uso. La información de la notaría que
-  recibe la IA ocupa unos 25 000 "tokens" y se guarda en caché una hora. Con los precios publicados por Anthropic
-  ([precios](https://platform.claude.com/docs/en/about-claude/pricing)), aproximadamente:
+- **Inteligencia artificial (solo si se enciende):** se paga por uso al proveedor. La información de la notaría que
+  recibe la IA ocupa unos 23 000 "tokens" por consulta; Gemini y Claude la guardan en caché por un tiempo y, mientras
+  dura, la cobran mucho más barata. Con los precios publicados
+  ([Gemini](https://ai.google.dev/gemini-api/docs/pricing), [Claude](https://platform.claude.com/docs/en/about-claude/pricing)),
+  aproximadamente:
 
-  | Modelo (`MODELO_IA`) | Primera pregunta de cada hora | Cada pregunta siguiente en esa hora | Ejemplo: 10 preguntas al día en 5 horas distintas, 22 días |
-  |---|---|---|---|
-  | `claude-opus-5-5` (el más capaz; el que viene puesto) | unos US$ 0,22 | unos US$ 0,02 a 0,04 | unos US$ 25 a 30 al mes |
-  | `claude-haiku-5-5` (el más económico) | menos de US$ 0,01 | menos de US$ 0,001 | menos de US$ 1 al mes |
+  | Modelo | Cada pregunta | Ejemplo: 10 preguntas al día, 22 días |
+  |---|---|---|
+  | `gemini-3.8-flash` (el que viene puesto) | US$ 0,01 a 0,04 | unos US$ 2 a 9 al mes |
+  | `gemini-3.5-flash-lite` (el más económico) | menos de US$ 0,01 | menos de US$ 2 al mes |
+  | `claude-opus-5-5` (el más capaz) | US$ 0,02 a 0,22 | unos US$ 25 a 30 al mes |
+  | `claude-haiku-5-5` | menos de US$ 0,01 | menos de US$ 1 al mes |
 
-  Son estimaciones: el gasto real se ve en la consola de Anthropic, y el registro del bot anota los tokens de cada
-  respuesta. El tope diario (`IA_MAX_DIA`) limita el gasto máximo.
+  Los precios de `gemini-3.8-flash` son los de 2027 (Google los duplica desde el 1 de enero de 2027). Son
+  estimaciones: el gasto real se ve en Google AI Studio (o en la consola de Anthropic), y el registro del bot anota
+  los tokens de cada respuesta. El tope diario (`IA_MAX_DIA`) limita el gasto máximo.
 - Si se usa un proveedor para enlazar el número, puede cobrar su propia mensualidad.
 
 ## Pausarlo o apagarlo
@@ -231,6 +266,7 @@ Le responderemos apenas volvamos a atender.
 |---|---|
 | `lib/bot_whatsapp.dart` | Qué responde el bot y cuándo calla (usa `lib/asistente_logica.dart`, el mismo del asistente de la página). |
 | `lib/bot_ia.dart` | Reglas e información que recibe la inteligencia artificial, y limpieza de sus respuestas. |
+| `bot/contexto.mjs` | Escribe, para leerlo, todo lo que recibe la inteligencia artificial. |
 | `bot/cerebro.dart` | Puente para usar esa lógica desde el servidor. |
 | `bot/src/worker.js` | El servidor: recibe los avisos de WhatsApp, comprueba la firma y envía la respuesta. |
 | `bot/wrangler.toml` | Configuración de Cloudflare (modo, pausa). |
