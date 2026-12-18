@@ -18,6 +18,16 @@ MODO = "compartido"
 BOT_ACTIVO = "si"
 GRAPH_VERSION = "v26.0"
 
+# Inteligencia artificial (solo si se guardó la clave ANTHROPIC_API_KEY; vea LEEME.md).
+# Para apagarla sin tocar lo demás, cambie a "no" y vuelva a publicar.
+IA_ACTIVA = "si"
+# Modelo de Claude que responde. Más económico: "claude-haiku-5-5" (vea LEEME.md, "Cuánto cuesta").
+MODELO_IA = "claude-opus-5-5"
+# Cuánto razona antes de responder: "low", "medium" o "high".
+IA_ESFUERZO = "medium"
+# Tope de respuestas con IA por día en todo el número (las demás las atiende una persona).
+IA_MAX_DIA = "150"
+
 # No se guardan registros de las visitas al servidor.
 [observability]
 enabled = false

@@ -1,0 +1,14 @@
+{
+  "name": "notaria-bot",
+  "private": true,
+  "description": "Bot de WhatsApp de la notaría (servidor en Cloudflare Workers). Vea LEEME.md.",
+  "type": "module",
+  "scripts": {
+    "compilar": "bash compilar.sh",
+    "probar": "node --test pruebas/*.test.mjs",
+    "simular": "node simular.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0"
+  }
+}

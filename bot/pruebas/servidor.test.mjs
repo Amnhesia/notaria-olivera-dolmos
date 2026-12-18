@@ -14,6 +14,22 @@ const NUMERO_BOT = '100200300';
 
 /** Lo que el bot "envió" a WhatsApp, y lo que escribió en el registro. */
 let envios, registro, rechazarMenus;
+
+/** Lo que se le pidió a la IA y lo que esta "responde" en las pruebas. */
+let pedidosIA, respuestaIA;
+
+function claude(contenido, { stop = 'end_turn' } = {}) {
+  return {
+    id: 'msg_prueba',
+    type: 'message',
+    role: 'assistant',
+    model: 'claude-opus-5-5',
+    content: stop === 'refusal' ? [] : [{ type: 'text', text: typeof contenido === 'string' ? contenido : JSON.stringify(contenido) }],
+    stop_reason: stop,
+    stop_details: null,
+    usage: { input_tokens: 120, output_tokens: 300, cache_read_input_tokens: 24000, cache_creation_input_tokens: 0 },
+  };
+}
 const registroReal = console.log;
 
 function memoria() {
@@ -40,8 +56,15 @@ beforeEach(() => {
   envios = [];
   registro = [];
   rechazarMenus = false;
+  pedidosIA = [];
+  respuestaIA = { status: 200, cuerpo: claude({ responder: false, respuesta: '', tramite: '' }) };
   console.log = (...a) => registro.push(a.join(' '));
   globalThis.fetch = async (url, opciones) => {
+    if (String(url).startsWith('https://ia.prueba/')) {
+      const h = new Headers(opciones.headers);
+      pedidosIA.push({ url: String(url), cabeceras: h, cuerpo: JSON.parse(opciones.body) });
+      return new Response(JSON.stringify(respuestaIA.cuerpo), { status: respuestaIA.status, headers: { 'content-type': 'application/json' } });
+    }
     const cuerpo = JSON.parse(opciones.body);
     envios.push({ url: String(url), cabeceras: opciones.headers, cuerpo });
     if (rechazarMenus && cuerpo.type === 'interactive') {
@@ -241,3 +264,138 @@ test('la página de estado no muestra claves', async () => {
 });
 
 test.after?.(() => { console.log = registroReal; });
+
+// ───────────────────────────── Inteligencia artificial ─────────────────────────────
+
+const conIA = (extra = {}) => entorno({ ANTHROPIC_API_KEY: 'clave-ia', ANTHROPIC_URL: 'https://ia.prueba', ...extra });
+const PREGUNTA = 'Si soy casado, ¿tengo que ir con mi esposa para vender mi casa?';
+/** Lo que el bot responde a PREGUNTA sin IA (una respuesta general). */
+const GENERAL = /^Las personas que otorgan el acto deben firmar personalmente/;
+
+test('IA: solo se consulta lo que el bot no entiende, y responde con la información de la notaría', async () => {
+  const env = conIA();
+  await entregar(env, aviso([texto('compraventa de terreno')]));
+  assert.equal(pedidosIA.length, 0, 'lo que el bot sabe no pasa por la IA');
+
+  respuestaIA.cuerpo = claude({
+    responder: true,
+    respuesta: 'Sí: si está casado, su esposa también debe **firmar**, salvo separación de patrimonios inscrita.',
+    tramite: 'Compraventa de inmueble',
+  });
+  await entregar(env, aviso([texto(PREGUNTA)]));
+  assert.equal(pedidosIA.length, 1);
+  const { url, cabeceras, cuerpo } = pedidosIA[0];
+  assert.equal(url, 'https://ia.prueba/v1/messages');
+  assert.match(cabeceras.get('x-api-key') ?? cabeceras.get('authorization'), /clave-ia/);
+  assert.match(cabeceras.get('anthropic-beta'), /server-side-fallback-2026-07-01/);
+  assert.equal(cuerpo.model, 'claude-opus-5-5');
+  assert.equal(cuerpo.fallbacks, 'default');
+  assert.equal(cuerpo.betas, undefined, 'el SDK envía los betas como cabecera');
+  assert.deepEqual(cuerpo.system[0].cache_control, { type: 'ephemeral', ttl: '1h' });
+  assert.match(cuerpo.system[0].text, /INFORMACIÓN DE LA NOTARÍA[\s\S]*Compraventa de inmueble[\s\S]*Sucesión intestada/);
+  assert.equal(cuerpo.output_config.format.type, 'json_schema');
+  assert.equal(cuerpo.output_config.effort, 'medium');
+  assert.equal(cuerpo.messages.length, 1);
+  assert.match(cuerpo.messages[0].content, /Respuesta general que encontró el otro programa[\s\S]*<mensaje>\nSi soy casado/);
+
+  assert.equal(envios.length, 2, 'una sola respuesta: la de la IA, no también la general');
+  const r = envios.at(-1).cuerpo.text.body;
+  assert.match(r, /^Sí: si está casado, su esposa también debe \*firmar\*, salvo separación de patrimonios inscrita\./);
+  assert.match(r, /Requisitos completos de \*Compraventa de inmueble\*: escriba \*1\*/);
+  assert.match(r, /inteligencia artificial/);
+  assert.ok(registro.some((l) => l.includes('atendidos: ia')));
+});
+
+test('IA: a Anthropic solo va la pregunta, nunca el número ni el usuario; el registro no guarda textos', async () => {
+  const env = conIA();
+  respuestaIA.cuerpo = claude({ responder: true, respuesta: 'Respuesta de prueba suficientemente larga.', tramite: '' });
+  await entregar(env, aviso([texto(PREGUNTA)]));
+  const enviado = JSON.stringify(pedidosIA[0].cuerpo);
+  for (const dato of [TELEFONO, USUARIO, NUMERO_BOT, 'token-de-prueba', SECRETO]) assert.ok(!enviado.includes(dato), `no debe ir "${dato}"`);
+  const todo = registro.join('\n');
+  for (const dato of [TELEFONO, USUARIO, 'casado', 'Respuesta de prueba']) assert.ok(!todo.includes(dato), `no debe registrarse "${dato}"`);
+  assert.ok(registro.some((l) => /^ia: end_turn · entrada 120, caché leída 24000/.test(l)));
+});
+
+test('IA: si no responde, falla o rechaza, el bot sigue como siempre', async () => {
+  const casos = [
+    { cuerpo: claude({ responder: false, respuesta: '', tramite: '' }) },
+    { cuerpo: claude('esto no es JSON') },
+    { cuerpo: claude({ responder: true, respuesta: 'ok', tramite: '' }) }, // demasiado corta
+    { cuerpo: claude('', { stop: 'refusal' }) },
+    { cuerpo: claude({ responder: true, respuesta: 'cortada…', tramite: '' }, { stop: 'max_tokens' }) },
+    { status: 500, cuerpo: { type: 'error', error: { type: 'api_error', message: 'falla' } } },
+    { status: 401, cuerpo: { type: 'error', error: { type: 'authentication_error', message: 'clave' } } },
+  ];
+  for (const caso of casos) {
+    respuestaIA = { status: 200, ...caso };
+    const nombre = JSON.stringify(caso).slice(0, 80);
+    // Pregunta con respuesta general: se envía la general.
+    envios = [];
+    await entregar(conIA(), aviso([texto(PREGUNTA)]));
+    assert.equal(envios.length, 1, nombre);
+    assert.match(envios[0].cuerpo.text.body, GENERAL, nombre);
+    // Pregunta que el bot no entiende: el aviso de siempre (lo atenderá una persona).
+    envios = [];
+    const env = conIA();
+    await entregar(env, aviso([texto('hola')]));
+    await entregar(env, aviso([texto('perdí mi título')]));
+    assert.equal(envios.length, 2, nombre);
+    assert.match(envios[1].cuerpo.text.body, /^No tengo una respuesta automática/, nombre);
+  }
+});
+
+test('IA: no se usa con el personal atendiendo, con frases que no preguntan, sin clave o apagada', async () => {
+  respuestaIA.cuerpo = claude({ responder: true, respuesta: 'Respuesta de prueba suficientemente larga.', tramite: '' });
+  const env = conIA();
+  await entregar(env, eco('Buenos días'));
+  await entregar(env, aviso([texto(PREGUNTA)]));
+  await entregar(conIA(), aviso([texto('ya le deposité ayer al doctor por lo de la escritura')]));
+  await entregar(entorno(), aviso([texto(PREGUNTA)]));
+  await entregar(conIA({ IA_ACTIVA: 'no' }), aviso([texto(PREGUNTA)]));
+  await entregar(conIA({ ESTADO: undefined }), aviso([texto(PREGUNTA)]));
+  assert.equal(pedidosIA.length, 0);
+});
+
+test('IA: topes por chat y por día', async () => {
+  respuestaIA.cuerpo = claude({ responder: true, respuesta: 'Respuesta de prueba suficientemente larga.', tramite: '' });
+  const env = conIA();
+  for (let i = 0; i < 10; i++) await entregar(env, aviso([texto(`${PREGUNTA} (${i})`)]));
+  assert.equal(pedidosIA.length, 8, 'como máximo 8 por chat al día');
+
+  pedidosIA = [];
+  const env2 = conIA({ IA_MAX_DIA: '2' });
+  for (let i = 0; i < 4; i++) {
+    await entregar(env2, aviso([{ ...texto(PREGUNTA), from: `5190000000${i}`, from_user_id: `PE.${i}` }]));
+  }
+  assert.equal(pedidosIA.length, 2, 'tope del número completo');
+  assert.ok(registro.includes('ia: tope diario alcanzado'));
+});
+
+test('IA: otro modelo, sin respaldo si el modelo no lo admite', async () => {
+  respuestaIA.cuerpo = claude({ responder: false, respuesta: '', tramite: '' });
+  await entregar(conIA({ MODELO_IA: 'claude-haiku-5-5', IA_ESFUERZO: 'low' }), aviso([texto(PREGUNTA)]));
+  const { url, cuerpo } = pedidosIA[0];
+  assert.equal(cuerpo.model, 'claude-haiku-5-5');
+  assert.equal(cuerpo.fallbacks, undefined);
+  assert.equal(cuerpo.output_config.effort, 'low');
+  assert.equal(url, 'https://ia.prueba/v1/messages');
+});
+
+test('IA: la página de estado dice si está activa', async () => {
+  const t = await (await servidor.fetch(new Request('https://bot.ejemplo/'), conIA(), {})).text();
+  assert.match(t, /Inteligencia artificial: activa \(claude-opus-5-5\)\./);
+  assert.ok(!t.includes('clave-ia'));
+  const t2 = await (await servidor.fetch(new Request('https://bot.ejemplo/'), entorno(), {})).text();
+  assert.match(t2, /Inteligencia artificial: apagada\./);
+});
+
+test('IA: también responde lo que el bot no entiende', async () => {
+  const env = conIA();
+  await entregar(env, aviso([texto('hola')]));
+  respuestaIA.cuerpo = claude({ responder: true, respuesta: 'Puede pedir una copia certificada en la notaría donde se otorgó.', tramite: '' });
+  await entregar(env, aviso([texto('perdí mi título')]));
+  assert.equal(pedidosIA.length, 1);
+  assert.ok(!pedidosIA[0].cuerpo.messages[0].content.includes('Respuesta general'));
+  assert.match(envios.at(-1).cuerpo.text.body, /^Puede pedir una copia certificada/);
+});

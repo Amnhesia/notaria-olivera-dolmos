@@ -6,6 +6,12 @@
 // Privacidad: no guarda ni registra mensajes, nombres ni números de teléfono. Lo único que recuerda
 // de cada chat (si una persona lo está atendiendo, el último trámite consultado) se guarda bajo una
 // clave que no permite saber de quién es, y se borra solo a los 7 días.
+//
+// Inteligencia artificial (opcional, con la clave ANTHROPIC_API_KEY): cuando el bot no entiende una
+// pregunta, se la pasa a Claude, de Anthropic, junto con la información pública de la notaría. Claude
+// solo recibe el texto de esa pregunta (nunca el número ni el nombre) y responde únicamente si esa
+// información alcanza; si no, el bot sigue como siempre y contesta una persona.
+import Anthropic from '@anthropic-ai/sdk';
 import './cerebro.js';
 
 const TEXTO = { 'content-type': 'text/plain; charset=utf-8' };
@@ -15,6 +21,17 @@ const DIAS_MEMORIA = 7;
 const MAX_ATRASO = 10 * 60;
 
 const CLAVES = ['WHATSAPP_TOKEN', 'WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN', 'WHATSAPP_PHONE_ID'];
+
+/** Instrucciones e información de la notaría para la IA. Se arman una sola vez, al arrancar. */
+const IA = JSON.parse(globalThis.notariaBotIA());
+
+const MODELO_IA = 'claude-opus-5-5';
+
+/** Modelos a los que se les puede pedir que, si rechazan una consulta, la reintente otro modelo. */
+const CON_RESPALDO = new Set(['claude-opus-5-5', 'claude-opus-5', 'claude-fable-5-2', 'claude-fable-5-1', 'claude-sonnet-5-5']);
+
+/** Respuestas con IA por día en todo el número, como tope de gasto (se cambia con IA_MAX_DIA). */
+const IA_MAX_DIA = 150;
 
 /** Mensajes que el bot acaba de enviar, para no confundirlos con los de una persona de la notaría. */
 const enviados = new Set();
@@ -56,6 +73,7 @@ function resumen(env) {
     'Bot de WhatsApp de la notaría: en línea.',
     faltan.length ? `Faltan claves: ${faltan.join(', ')}.` : 'Claves: completas.',
     `Memoria de conversaciones: ${env.ESTADO ? 'sí' : 'no'}.`,
+    `Inteligencia artificial: ${iaActiva(env) ? `activa (${env.MODELO_IA || MODELO_IA})` : 'apagada'}.`,
     `Modo: ${env.MODO === 'solo-bot' ? 'número solo del bot' : 'número compartido con el personal'}.`,
     `Estado: ${env.BOT_ACTIVO === 'no' ? 'en pausa' : 'activo'}.`,
     '',
@@ -126,11 +144,23 @@ async function atender(entra, chat, destino, env, ahora) {
       estado = null;
     }
   }
-  const s = JSON.parse(
+  const compartido = env.MODO !== 'solo-bot';
+  let s = JSON.parse(
     globalThis.notariaBotAtender(
-      JSON.stringify({ ...entra, ahora, memoria: clave !== null, estado, compartido: env.MODO !== 'solo-bot' }),
+      JSON.stringify({ ...entra, ahora, memoria: clave !== null, estado, compartido, conIA: iaActiva(env) && !!destino }),
     ),
   );
+  // El bot no entendió una pregunta: se consulta a la IA. Si no responde, vale la respuesta normal.
+  if (s.ia && destino) {
+    const r = await preguntarIA(s.ia.consulta, env, ahora);
+    if (r?.responder) {
+      const conIA = JSON.parse(
+        globalThis.notariaBotRespuestaIA(JSON.stringify({ respuesta: r.respuesta, tramite: r.tramite, estado: s.ia.estado, compartido })),
+      );
+      if (conIA.mensajes) s = conIA;
+    }
+    if (s.motivo !== 'ia') s.motivo += r ? '(ia: no)' : '(ia: sin respuesta)';
+  }
   if (s.estado && clave) {
     try {
       await env.ESTADO.put(clave, JSON.stringify(s.estado), { expirationTtl: DIAS_MEMORIA * 86400 });
@@ -182,6 +212,92 @@ async function llamar(env, cuerpo) {
     console.log('WhatsApp no respondió al envío');
     return { ok: false, status: 0 };
   }
+}
+
+// ───────────────────────────── Inteligencia artificial ─────────────────────────────
+
+function iaActiva(env) {
+  return Boolean(env.ANTHROPIC_API_KEY) && env.IA_ACTIVA !== 'no' && Boolean(env.ESTADO);
+}
+
+/** "2026-12-17" en hora de Perú: la clave del contador diario. */
+const diaPeru = (ahora) => new Date((ahora - 5 * 3600) * 1000).toISOString().slice(0, 10);
+
+/**
+ * Le pasa la consulta a Claude. Devuelve `{responder, respuesta, tramite}`, o `null` si no hubo
+ * respuesta (tope diario, error, rechazo o respuesta mal formada).
+ */
+export async function preguntarIA(consulta, env, ahora = Math.floor(Date.now() / 1000)) {
+  const contador = `ia:dia:${diaPeru(ahora)}`;
+  const tope = Number(env.IA_MAX_DIA) || IA_MAX_DIA;
+  let usadas = 0;
+  try {
+    usadas = Number(await env.ESTADO.get(contador)) || 0;
+  } catch {
+    usadas = 0;
+  }
+  if (usadas >= tope) {
+    console.log('ia: tope diario alcanzado');
+    return null;
+  }
+  try {
+    await env.ESTADO.put(contador, String(usadas + 1), { expirationTtl: 3 * 86400 });
+  } catch {
+    // Sin contador no se arriesga a pasar el tope.
+    return null;
+  }
+
+  const modelo = env.MODELO_IA || MODELO_IA;
+  const cliente = new Anthropic({
+    apiKey: env.ANTHROPIC_API_KEY,
+    baseURL: env.ANTHROPIC_URL || 'https://api.anthropic.com',
+    maxRetries: 1,
+    timeout: 25_000,
+    fetch: (...a) => fetch(...a),
+  });
+  const pedido = {
+    model: modelo,
+    max_tokens: 8000,
+    // Las instrucciones son siempre las mismas: se guardan en caché una hora y cada consulta cuesta menos.
+    system: [{ type: 'text', text: IA.instrucciones, cache_control: { type: 'ephemeral', ttl: '1h' } }],
+    messages: [{ role: 'user', content: consulta }],
+    output_config: { effort: env.IA_ESFUERZO || 'medium', format: { type: 'json_schema', schema: IA.esquema } },
+  };
+  if (CON_RESPALDO.has(modelo)) {
+    // Si el modelo rechaza la consulta por sus filtros de seguridad, la reintenta el modelo que Anthropic recomienda.
+    pedido.betas = ['server-side-fallback-2026-07-01'];
+    pedido.fallbacks = 'default';
+  }
+
+  let r;
+  try {
+    r = await cliente.beta.messages.create(pedido);
+  } catch (e) {
+    if (e instanceof Anthropic.RateLimitError) console.log('ia: límite de uso de Anthropic (429)');
+    else if (e instanceof Anthropic.AuthenticationError) console.log('ia: clave de Anthropic no válida (401)');
+    else if (e instanceof Anthropic.APIError) console.log(`ia: error de Anthropic ${e.status ?? '(sin conexión)'}`);
+    else console.log(`ia: error ${e?.name ?? 'desconocido'}`);
+    return null;
+  }
+
+  const u = r.usage ?? {};
+  console.log(
+    `ia: ${r.stop_reason} · entrada ${u.input_tokens ?? 0}, caché leída ${u.cache_read_input_tokens ?? 0}, ` +
+      `caché escrita ${u.cache_creation_input_tokens ?? 0}, salida ${u.output_tokens ?? 0}`,
+  );
+  if (r.stop_reason !== 'end_turn') return null; // rechazo ("refusal"), respuesta cortada, etc.
+  const texto = r.content
+    .filter((b) => b.type === 'text')
+    .map((b) => b.text)
+    .join('');
+  let j;
+  try {
+    j = JSON.parse(texto);
+  } catch {
+    return null;
+  }
+  if (typeof j?.responder !== 'boolean' || typeof j.respuesta !== 'string' || typeof j.tramite !== 'string') return null;
+  return { responder: j.responder && j.respuesta.trim() !== '', respuesta: j.respuesta, tramite: j.tramite };
 }
 
 // ───────────────────────────── Firmas y claves ─────────────────────────────

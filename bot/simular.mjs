@@ -31,9 +31,10 @@ function enviar(linea) {
   else if (orden === '/archivo') [tipo, texto] = ['archivo', ''];
   else if (orden === '/persona') [tipo, texto] = ['eco', ''];
   else if (orden === '/horas') { ahora += Number(resto) * 3600; console.log(`(pasan ${resto} horas)\n`); return; }
-  const s = JSON.parse(globalThis.notariaBotAtender(JSON.stringify({ tipo, texto, ahora, memoria: true, estado, compartido })));
+  const s = JSON.parse(globalThis.notariaBotAtender(JSON.stringify({ tipo, texto, ahora, memoria: true, estado, compartido, conIA: true })));
   if (s.estado) estado = s.estado;
-  console.log(`\x1b[2m[${s.motivo}]\x1b[0m`);
+  console.log(`\x1b[2m[${s.motivo}]${s.ia ? ' (con la IA encendida, esta pregunta se le consultaría; si no responde, se envía esto:)' : ''}\x1b[0m`);
+  if (process.env.VER_IA && s.ia) console.log(s.ia.consulta.replace(/^/gm, '   ¦ '));
   for (const m of s.mensajes) console.log(mostrar(m).replace(/^/gm, '   │ '));
   if (!s.mensajes.length) console.log('   (el bot no responde)');
   console.log();

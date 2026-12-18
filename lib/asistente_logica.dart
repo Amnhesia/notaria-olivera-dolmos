@@ -924,3 +924,10 @@ List<Tramite> buscarTramites(String consulta) {
       if (p >= mejor * .8) t,
   ].take(6).toList();
 }
+
+/// Las dudas generales que responde el asistente, como texto: (de qué trata, respuesta).
+/// Las usa el bot de WhatsApp para darle contexto a la inteligencia artificial (lib/bot_ia.dart).
+List<(String, String)> temasGenerales() => [
+  for (final t in [..._privacidad, ..._temas])
+    (t.grupos.first.take(4).join(', '), [t.texto, for (final l in t.lista) '- $l', ?t.pie].join('\n').replaceAll('**', '')),
+];

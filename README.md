@@ -96,7 +96,9 @@ pasos en `lib/asistente_conocimiento.dart`, y sus pruebas en `test/asistente_tes
 Bot de WhatsApp (carpeta `bot/`, **construido y probado, pero aún apagado**): responde por WhatsApp lo mismo que
 el asistente de la página (requisitos completos de los 62 trámites, pasos, horario, ubicación), con la misma lógica
 y los mismos datos. Se calla 12 horas en un chat cuando escribe una persona de la notaría o cuando el cliente pide
-que le atienda una persona, y no guarda mensajes ni números. Para encenderlo hacen falta una cuenta de Cloudflare
+que le atienda una persona, y no guarda mensajes ni números. Opcionalmente, una inteligencia artificial (Claude,
+de Anthropic) limitada a la información de la página responde las preguntas concretas que el bot no sabe contestar,
+y si no está segura deja la consulta para una persona. Para encenderlo hacen falta una cuenta de Cloudflare
 (gratis) y el número conectado a WhatsApp Business Platform, de Meta: los pasos, los costos y cómo probarlo sin
 WhatsApp están en [`bot/LEEME.md`](bot/LEEME.md).
 
@@ -122,6 +124,7 @@ El encabezado tiene un menú desplegable en "Trámites" con el catálogo de los 
 | Explicaciones de términos ("¿Qué significa?") | `lib/glosario.dart`; se publican con `explicacionesPublicadas` en `lib/config.dart` |
 | Qué comprueba la revisión diaria | `herramientas/revisar_sitio.mjs` |
 | Cómo responde el bot de WhatsApp y cuándo calla | `lib/bot_whatsapp.dart` (guía: `bot/LEEME.md`) |
+| Reglas de la inteligencia artificial del bot | `lib/bot_ia.dart`; modelo, esfuerzo y topes en `bot/wrangler.toml` |
 | Dirección pública de la página (enlaces que envía el bot) | `lib/config.dart` (`Config.sitio`) |
 | Colores (paleta del brandboard) y tipografía | `lib/theme.dart` |
 | Logo, isotipo, greca y sello | `assets/svg/`, `assets/img/` |

@@ -18,6 +18,7 @@ library;
 import 'dart:convert';
 
 import 'asistente_logica.dart';
+import 'bot_ia.dart';
 import 'config.dart';
 import 'estadisticas.dart' show rutaDe;
 import 'models.dart';
@@ -41,7 +42,15 @@ enum TipoEntrada { texto, opcion, archivo, audio, eco }
 
 /// Lo poco que el bot recuerda de un chat (se borra solo a los 7 días). No contiene mensajes ni números.
 class Estado {
-  Estado({this.humanoHasta = 0, this.avisoNoEntendi = 0, this.avisoArchivo = 0, this.visto = 0, this.ultimo});
+  Estado({
+    this.humanoHasta = 0,
+    this.avisoNoEntendi = 0,
+    this.avisoArchivo = 0,
+    this.visto = 0,
+    this.ultimo,
+    this.iaDia = 0,
+    this.iaUsadas = 0,
+  });
 
   factory Estado.deJson(Object? j) {
     if (j is! Map) return Estado();
@@ -52,6 +61,8 @@ class Estado {
       avisoArchivo: n('a'),
       visto: n('v'),
       ultimo: j['u'] is String ? j['u'] as String : null,
+      iaDia: n('d'),
+      iaUsadas: n('i'),
     );
   }
 
@@ -66,17 +77,22 @@ class Estado {
   /// Último trámite consultado, para entender "¿y cuánto cuesta?".
   String? ultimo;
 
+  /// Respuestas con IA de hoy (día contado desde 1970, en hora de Perú), para no pasar de [maxIAPorChat].
+  int iaDia;
+  int iaUsadas;
+
   Map<String, Object> aJson() => {
     if (humanoHasta > 0) 'h': humanoHasta,
     if (avisoNoEntendi > 0) 'n': avisoNoEntendi,
     if (avisoArchivo > 0) 'a': avisoArchivo,
     if (visto > 0) 'v': visto,
     'u': ?ultimo,
+    if (iaUsadas > 0) ...{'d': iaDia, 'i': iaUsadas},
   };
 }
 
 class Entrada {
-  const Entrada(this.tipo, {this.texto = '', required this.ahora, this.estado, this.compartido = true});
+  const Entrada(this.tipo, {this.texto = '', required this.ahora, this.estado, this.compartido = true, this.conIA = false});
 
   final TipoEntrada tipo;
 
@@ -92,10 +108,13 @@ class Entrada {
   /// `true`: el personal atiende en este mismo número (la app WhatsApp Business y el bot a la vez).
   /// `false`: el número es solo del bot y nadie lee los chats.
   final bool compartido;
+
+  /// `true`: el servidor puede consultar a la IA cuando el bot no entiende una pregunta.
+  final bool conIA;
 }
 
 class Salida {
-  const Salida(this.mensajes, this.motivo, [this.estado]);
+  const Salida(this.mensajes, this.motivo, [this.estado, this.ia]);
 
   /// Mensajes para enviar (ninguno = guardar silencio), en el formato de la API de WhatsApp.
   /// Los menús traen además `respaldo`: el mismo menú como texto, por si el menú no se pudiera enviar.
@@ -106,6 +125,10 @@ class Salida {
 
   /// Lo que hay que recordar del chat, o `null` si no cambió.
   final Estado? estado;
+
+  /// Si no entendió una pregunta y puede consultar a la IA: `consulta` (lo que se le envía) y `estado`
+  /// (lo que hay que recordar si la IA responde). Si la IA no responde, valen [mensajes] y [estado].
+  final Map<String, Object?>? ia;
 }
 
 /// Número de un trámite en las listas (1 a 62). Es fijo: "escriba 12" siempre lleva al mismo trámite.
@@ -223,11 +246,19 @@ Salida atender(Entrada e) {
         case Clase.catalogo:
           return fin([_menu(_catalogo)], 'menu');
         case Clase.requisitos:
-          return requisitos(r.tramite!);
+          // Una pregunta concreta ("si soy casado, ¿tengo que ir con mi esposa?") que el bot solo supo
+          // relacionar con un trámite: la IA puede responderla; si no, se envían los requisitos.
+          final ia = _preguntaConcreta(e.texto, palabras)
+              ? _ofrecerIA(e, est, palabras, memoria, pista: 'el programa iba a enviar los requisitos de: ${r.tramite!.titulo}')
+              : null;
+          final s = requisitos(r.tramite!);
+          return ia == null ? s : Salida(s.mensajes, s.motivo, s.estado, ia);
         case Clase.contacto:
           return conAsesor();
         case Clase.noEntendido:
-          return noEntendido();
+          final ia = _ofrecerIA(e, est, palabras, memoria);
+          final s = noEntendido();
+          return ia == null ? s : Salida(s.mensajes, s.motivo, s.estado, ia);
         case Clase.cortesia:
           // "Gracias", "hasta luego": en el chat que atiende el personal no hace falta contestar.
           return fin(e.compartido ? const [] : [_texto(_formato(r.texto))], 'cortesia');
@@ -236,9 +267,98 @@ Salida atender(Entrada e) {
           // nombra ningún trámite es para una persona, aunque alguna palabra suelta coincida.
           final nombraTramite = r.tramite != null || r.sugerencias.any((s) => tramites.any((t) => t.titulo == s));
           if (!nombraTramite && !_pareceConsulta(e.texto, palabras)) return noEntendido();
-          return fin([_texto(_deRespuesta(r, e))], 'respuesta');
+          final texto = _deRespuesta(r, e);
+          // Para una pregunta concreta, la IA puede dar una respuesta más precisa que la general.
+          final ia = _preguntaConcreta(e.texto, palabras)
+              ? _ofrecerIA(e, est, palabras, memoria, pista: [_formato(r.texto), for (final l in r.lista) '- ${_formato(l)}'].join('\n'))
+              : null;
+          final s = fin([_texto(texto)], 'respuesta');
+          return ia == null ? s : Salida(s.mensajes, s.motivo, s.estado, ia);
       }
   }
+}
+
+DateTime _horaPeru(int ahora) => DateTime.fromMillisecondsSinceEpoch(ahora * 1000, isUtc: true).subtract(const Duration(hours: 5));
+
+int _diaPeru(int ahora) => (ahora - 5 * 3600) ~/ 86400;
+
+/// ¿Se le puede pasar esta pregunta a la IA? Solo preguntas (no frases que cuentan algo), en chats
+/// que no atiende una persona, con memoria (para el límite diario) y sin pasar de [maxIAPorChat].
+/// ¿Es una pregunta concreta, más que un pedido de requisitos? Siete palabras o más, con signo de
+/// pregunta o con forma de pregunta, y que no sea "¿qué necesito para…?" a secas.
+bool _preguntaConcreta(String texto, List<String> palabras) {
+  if (palabras.length < 7) return false;
+  const inicios = {
+    'que',
+    'como',
+    'cual',
+    'cuales',
+    'cuanto',
+    'cuantos',
+    'puedo',
+    'puede',
+    'pueden',
+    'se',
+    'si',
+    'es',
+    'hay',
+    'tengo',
+    'debo',
+    'necesito',
+    'mi',
+    'mis',
+    'el',
+    'la',
+    'cuando',
+    'donde',
+    'quien',
+    'quienes',
+  };
+  final pregunta = texto.contains('?') || inicios.contains(palabras.first);
+  if (!pregunta) return false;
+  final n = palabras.join(' ');
+  const pideRequisitos = ['requisit', 'que necesito para', 'que documentos', 'que piden para', 'que debo llevar', 'que tengo que llevar'];
+  final soloRequisitos = pideRequisitos.any(n.contains) && palabras.length <= 10;
+  return !soloRequisitos;
+}
+
+Map<String, Object?>? _ofrecerIA(Entrada e, Estado est, List<String> palabras, bool memoria, {String? pista}) {
+  if (!e.conIA || !memoria || e.tipo != TipoEntrada.texto) return null;
+  if (palabras.length > maxPalabras || !_pareceConsulta(e.texto, palabras)) return null;
+  final copia = Estado.deJson(est.aJson());
+  final hoy = _diaPeru(e.ahora);
+  if (copia.iaDia != hoy) {
+    copia
+      ..iaDia = hoy
+      ..iaUsadas = 0;
+  }
+  if (copia.iaUsadas >= maxIAPorChat) return null;
+  copia.iaUsadas++;
+  if (copia.visto == 0 || e.ahora - copia.visto > 6 * 3600) copia.visto = e.ahora;
+  return {
+    'consulta': consultaIA(e.texto, _horaPeru(e.ahora), ultimo: _tramiteDeRuta(e.estado?.ultimo), pista: pista),
+    'estado': copia.aJson(),
+  };
+}
+
+/// El mensaje de WhatsApp con la respuesta de la IA, o `null` si la respuesta no sirve
+/// (entonces el servidor envía la respuesta normal del bot).
+Salida? conRespuestaIA({required String respuesta, required String tramite, required Estado estado, required bool compartido}) {
+  final limpio = limpiarRespuestaIA(respuesta);
+  if (limpio == null) return null;
+  final t = tramites.where((t) => t.titulo == tramite).firstOrNull;
+  if (t != null) estado.ultimo = rutaDe(t.titulo);
+  final cuerpo = [
+    limpio,
+    if (t != null) ...['', 'Requisitos completos de *${t.titulo}*: escriba *${numeroDe(t)}* o vea ${enlaceDe(t)}'],
+    '',
+    compartido
+        ? '_Respuesta automática hecha con inteligencia artificial a partir de la información de la notaría. '
+              'Para confirmarla con una persona escriba *asesor*; para ver opciones, *menú*._'
+        : '_Respuesta automática hecha con inteligencia artificial a partir de la información de la notaría. '
+              'La notaría confirma los detalles al revisar su caso. Escriba *menú* para ver opciones._',
+  ].join('\n');
+  return Salida([_texto(cuerpo)], 'ia', estado);
 }
 
 /// Lo mismo que [atender], con texto JSON de entrada y de salida (así lo llama el servidor).
@@ -256,9 +376,25 @@ String atenderJson(String entrada) {
       ahora: (j['ahora'] as num).toInt(),
       estado: j['memoria'] == false ? null : Estado.deJson(j['estado']),
       compartido: j['compartido'] != false,
+      conIA: j['conIA'] == true,
     ),
   );
-  return jsonEncode({'mensajes': s.mensajes, 'motivo': s.motivo, 'estado': s.estado?.aJson()});
+  return jsonEncode({'mensajes': s.mensajes, 'motivo': s.motivo, 'estado': s.estado?.aJson(), 'ia': ?s.ia});
+}
+
+/// Lo mismo que [conRespuestaIA], con JSON (así lo llama el servidor).
+///
+/// Entrada: `{"respuesta":"…","tramite":"…","estado":{…},"compartido":true}`.
+/// Salida: `{"mensajes":[…],"motivo":"ia","estado":{…}}`, o `{"mensajes":null}` si la respuesta no sirve.
+String respuestaIAJson(String entrada) {
+  final j = jsonDecode(entrada) as Map;
+  final s = conRespuestaIA(
+    respuesta: j['respuesta'] is String ? j['respuesta'] as String : '',
+    tramite: j['tramite'] is String ? j['tramite'] as String : '',
+    estado: Estado.deJson(j['estado']),
+    compartido: j['compartido'] != false,
+  );
+  return jsonEncode(s == null ? {'mensajes': null} : {'mensajes': s.mensajes, 'motivo': s.motivo, 'estado': s.estado?.aJson()});
 }
 
 // ─────────────────────────── Palabras que el bot reconoce tal cual ───────────────────────────
@@ -384,8 +520,7 @@ String _pie(Entrada e) => e.compartido
     ? 'Respuesta automática. Escriba *menú* para ver más opciones o *asesor* para que le atienda una persona.'
     : 'Respuesta automática. Escriba *menú* para ver más opciones.';
 
-EstadoHorario _horarioEn(Entrada e) =>
-    Horario.estado(DateTime.fromMillisecondsSinceEpoch(e.ahora * 1000, isUtc: true).subtract(const Duration(hours: 5)));
+EstadoHorario _horarioEn(Entrada e) => Horario.estado(_horaPeru(e.ahora));
 
 /// "Cerrado ahora: abrimos mañana a las 9:00 a. m."
 String _situacion(Entrada e) {
