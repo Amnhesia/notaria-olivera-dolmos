@@ -2798,17 +2798,7 @@ class Pie extends StatelessWidget {
                         runSpacing: 8,
                         children: [for (var i = 0; i < secciones.length; i++) _EnlacePie(texto: secciones[i], onTap: () => ir(i + 1))],
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text('© ${DateTime.now().year} ${Config.nombre}', style: T.cuerpo(13, color: C.cremaSuave.withValues(alpha: .6))),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Videos de fondo: ${Config.videoSicuani.autor} y ${Config.videoCusco.autor} (YouTube)',
-                            style: T.cuerpo(11.5, color: C.cremaSuave.withValues(alpha: .4)),
-                          ),
-                        ],
-                      ),
+                      Text('© ${DateTime.now().year} ${Config.nombre}', style: T.cuerpo(13, color: C.cremaSuave.withValues(alpha: .6))),
                     ],
                   ),
                 ],

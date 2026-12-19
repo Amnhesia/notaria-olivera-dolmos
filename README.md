@@ -18,10 +18,9 @@ Orden de la página:
 5. Lo demás: carrusel de entidades, biografía del notario, preguntas frecuentes (con una ventana en arco
    que muestra la Plaza de Armas del Cusco de noche, en video vertical) y pie de página.
 
-Videos de fondo: son archivos propios en `web/videos/` (usados con autorización de sus autores; el crédito va en
-el pie de página), sin sonido y en bucle. El de la portada se descarga junto con la página; el del arco, solo
-cuando el visitante se acerca a esa sección. Mientras cargan se ve su imagen fija (`.jpg`); si el visitante tiene
-activado "reducir movimiento" o el ahorro de datos, queda solo esa imagen.
+Videos de fondo: son archivos propios en `web/videos/` (usados con autorización de sus autores, JAIJO y DRONE
+CAPOS), sin sonido y en bucle. El de la portada se descarga junto con la página; el del arco, solo cuando el
+visitante se acerca a esa sección. Mientras cargan se ve su imagen fija (`.jpg`); si el visitante tiene activado "reducir movimiento" o el ahorro de datos, queda solo esa imagen.
 La lógica está en `web/fondo_video.js` y el widget en `lib/video_fondo.dart`.
 
 Para cambiarlos o volver a generarlos desde los originales:
