@@ -91,8 +91,12 @@ String? limpiarRespuestaIA(String texto) {
       .replaceAllMapped(RegExp(r'\*\*(.+?)\*\*'), (m) => '*${m[1]}*')
       .replaceAll(RegExp(r'^#+\s*', multiLine: true), '')
       .replaceAllMapped(RegExp(r'^\s*[-–]\s+', multiLine: true), (m) => '• ')
+      // Viñetas seguidas en una misma línea ("…firman: • Uno. • Dos."): cada una en su línea.
+      .replaceAll(RegExp(r'[ \t]+•[ \t]+'), '\n• ')
       .replaceAll(RegExp(r'\n{3,}'), '\n\n')
       .trim();
+  // Una sola viñeta no es una lista: se quita.
+  if (RegExp(r'^• ', multiLine: true).allMatches(s).length == 1) s = s.replaceFirst(RegExp(r'^• ', multiLine: true), '');
   // Solo se permiten los enlaces de la propia notaría; cualquier otro se quita.
   s = s.replaceAllMapped(RegExp(r'https?://\S+'), (m) {
     final url = m[0]!;

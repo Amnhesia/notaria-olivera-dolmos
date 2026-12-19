@@ -27,10 +27,10 @@ const CLAVES = ['WHATSAPP_TOKEN', 'WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN'
 const IA = JSON.parse(globalThis.notariaBotIA());
 
 /** Modelo de cada proveedor si no se elige otro (MODELO_GEMINI, MODELO_CLAUDE). */
-const MODELOS = { gemini: 'gemini-3.8-flash', claude: 'claude-opus-5-5' };
+const MODELOS = { gemini: 'gemini-3.5-flash-lite', claude: 'claude-opus-5-5' };
 const NOMBRES = { gemini: 'Gemini', claude: 'Claude' };
 
-/** Versión de la API de Gemini con la que se probó el formato de pedidos y respuestas. */
+/** Versión de la API de Gemini con la que se probó el formato de pedidos y respuestas (diciembre de 2026). */
 const GEMINI_REVISION = '2026-05-20';
 
 /** Modelos a los que se les puede pedir que, si rechazan una consulta, la reintente otro modelo. */
@@ -342,7 +342,7 @@ async function consultarGemini(consulta, env) {
     system_instruction: IA.instrucciones,
     input: consulta,
     response_format: { type: 'text', mime_type: 'application/json', schema: IA.esquema },
-    generation_config: { thinking_level: env.IA_PENSAMIENTO || 'low', max_output_tokens: 8000 },
+    generation_config: { thinking_level: env.IA_PENSAMIENTO || 'medium', max_output_tokens: 8000 },
     // Que Google no guarde la conversación (si no se pide, la guarda hasta 55 días).
     store: false,
   };

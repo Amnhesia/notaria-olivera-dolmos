@@ -127,17 +127,26 @@ void main() {
   group('Respuesta de la IA', () {
     test('se arma con el enlace del trámite y el aviso de que es automática', () {
       final s = conRespuestaIA(
-        respuesta: '## Firma\nSí, su esposa también debe **firmar**.\n- salvo separación de patrimonios',
+        respuesta: '## Firma\nSí, su esposa también debe **firmar**.\n- salvo separación de patrimonios\n- o si el bien es propio',
         tramite: 'Compraventa de inmueble',
         estado: Estado(),
         compartido: true,
       )!;
       final t = ((s.mensajes.single['text'] as Map)['body']) as String;
-      expect(t, startsWith('Firma\nSí, su esposa también debe *firmar*.\n• salvo separación de patrimonios'));
+      expect(t, startsWith('Firma\nSí, su esposa también debe *firmar*.\n• salvo separación de patrimonios\n• o si el bien es propio'));
       expect(t, contains('escriba *1* o vea ${Config.sitio}?tramite=compraventa-de-inmueble'));
       expect(t, contains('inteligencia artificial'));
       expect(t, contains('*asesor*'));
       expect(s.estado!.ultimo, 'compraventa-de-inmueble');
+    });
+
+    test('viñetas: cada una en su línea, y sin viñeta suelta', () {
+      expect(
+        limpiarRespuestaIA('La firman: • Los vendedores y compradores. • Sus cónyuges, si son casados. • Un abogado.'),
+        'La firman:\n• Los vendedores y compradores.\n• Sus cónyuges, si son casados.\n• Un abogado.',
+      );
+      expect(limpiarRespuestaIA('• Los sábados atendemos de 9:00 a. m. a 1:00 p. m.'), 'Los sábados atendemos de 9:00 a. m. a 1:00 p. m.');
+      expect(limpiarRespuestaIA('Requisitos:\n- DNI\n- Partida'), 'Requisitos:\n• DNI\n• Partida');
     });
 
     test('quita enlaces ajenos, corta lo muy largo y descarta lo vacío', () {

@@ -437,14 +437,14 @@ test('Gemini: mismo comportamiento, con la información de la notaría y sin gua
   assert.equal(url, 'https://ia.prueba/v1beta/interactions');
   assert.equal(cabeceras.get('x-goog-api-key'), 'clave-gemini');
   assert.equal(cabeceras.get('api-revision'), '2026-05-20');
-  assert.equal(cuerpo.model, 'gemini-3.8-flash');
+  assert.equal(cuerpo.model, 'gemini-3.5-flash-lite');
   assert.equal(cuerpo.store, false, 'Google no debe guardar la conversación');
   assert.match(cuerpo.system_instruction, /INFORMACIÓN DE LA NOTARÍA[\s\S]*Compraventa de inmueble[\s\S]*Sucesión intestada/);
   assert.match(cuerpo.input, /Respuesta general que encontró el otro programa[\s\S]*<mensaje>\nSi soy casado/);
   assert.deepEqual(Object.keys(cuerpo.response_format), ['type', 'mime_type', 'schema']);
   assert.equal(cuerpo.response_format.mime_type, 'application/json');
   assert.deepEqual(cuerpo.response_format.schema.required, ['responder', 'respuesta', 'tramite']);
-  assert.deepEqual(cuerpo.generation_config, { thinking_level: 'low', max_output_tokens: 8000 });
+  assert.deepEqual(cuerpo.generation_config, { thinking_level: 'medium', max_output_tokens: 8000 });
 
   assert.equal(envios.length, 2, 'una sola respuesta: la de la IA');
   const r = envios.at(-1).cuerpo.text.body;
@@ -491,8 +491,8 @@ test('Gemini: si no responde, falla o se corta, el bot sigue como siempre', asyn
 
 test('Gemini: modelo y razonamiento configurables; con las dos claves elige PROVEEDOR_IA', async () => {
   respuestaIA.cuerpo = gemini({ responder: false, respuesta: '', tramite: '' });
-  await entregar(conGemini({ MODELO_GEMINI: 'gemini-3.5-flash-lite', IA_PENSAMIENTO: 'minimal' }), aviso([texto(PREGUNTA)]));
-  assert.equal(pedidosIA[0].cuerpo.model, 'gemini-3.5-flash-lite');
+  await entregar(conGemini({ MODELO_GEMINI: 'gemini-3.8-flash', IA_PENSAMIENTO: 'minimal' }), aviso([texto(PREGUNTA)]));
+  assert.equal(pedidosIA[0].cuerpo.model, 'gemini-3.8-flash');
   assert.equal(pedidosIA[0].cuerpo.generation_config.thinking_level, 'minimal');
 
   const ambas = (extra) => conGemini({ ANTHROPIC_API_KEY: 'clave-ia', ANTHROPIC_URL: 'https://ia.prueba', ...extra });
@@ -511,6 +511,6 @@ test('Gemini: modelo y razonamiento configurables; con las dos claves elige PROV
 
 test('Gemini: la página de estado lo dice, sin mostrar la clave', async () => {
   const t = await (await servidor.fetch(new Request('https://bot.ejemplo/'), conGemini(), {})).text();
-  assert.match(t, /Inteligencia artificial: activa \(Gemini, gemini-3\.8-flash\)\./);
+  assert.match(t, /Inteligencia artificial: activa \(Gemini, gemini-3\.5-flash-lite\)\./);
   assert.ok(!t.includes('clave-gemini'));
 });

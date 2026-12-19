@@ -23,10 +23,12 @@ GRAPH_VERSION = "v26.0"
 IA_ACTIVA = "si"
 # Si se guardaron las dos claves: "gemini" (Google) o "claude" (Anthropic).
 PROVEEDOR_IA = "gemini"
-# Modelo de Gemini. Más económico: "gemini-3.5-flash-lite" (vea LEEME.md, "Cuánto cuesta").
-MODELO_GEMINI = "gemini-3.8-flash"
-# Cuánto razona Gemini antes de responder: "low", "medium" o "high".
-IA_PENSAMIENTO = "low"
+# Modelo de Gemini. "gemini-3.5-flash-lite" respondió en 1 a 4 segundos en las pruebas; "gemini-3.8-flash" es
+# más capaz, pero tardó más de un minuto con la clave gratuita (vea LEEME.md, "Cuánto cuesta").
+MODELO_GEMINI = "gemini-3.5-flash-lite"
+# Cuánto razona Gemini antes de responder: "low", "medium" o "high". Con "low" a veces completaba con
+# datos que no están en la información; con "medium" no (vea LEEME.md, "Prueba real").
+IA_PENSAMIENTO = "medium"
 # Modelo de Claude. Más económico: "claude-haiku-5-5".
 MODELO_CLAUDE = "claude-opus-5-5"
 # Cuánto razona Claude antes de responder: "low", "medium" o "high".

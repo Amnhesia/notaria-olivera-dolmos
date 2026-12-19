@@ -95,6 +95,21 @@ al corregir un requisito en la página también queda corregido para la IA.
 
 Si se acaba el saldo, Google deja de responder y el bot sigue como siempre, sin IA, hasta que se recargue.
 
+**Prueba real (diciembre de 2026, con una clave del nivel gratuito y preguntas de ejemplo):**
+
+- Con `gemini-3.5-flash-lite` y razonamiento `medium` (lo que viene puesto), cada respuesta tardó de 1 a 8
+  segundos. Respondió bien lo que está en la información (firma del cónyuge, firma a ruego, testimonio de una
+  escritura perdida, horario del sábado, qué es la minuta) y dejó para una persona los costos, el consejo legal sobre
+  un caso, los datos personales y las situaciones que la información no cubre (por ejemplo, un poderdante que vive
+  en otra ciudad o en el extranjero).
+- Con razonamiento `low` fue un poco más rápido, pero una vez completó con datos que no estaban en la información.
+  Por eso viene puesto `medium`.
+- Con `gemini-3.8-flash` las respuestas fueron igual de buenas, pero tardaron de 1 a 2 minutos y a veces Google
+  contestó "servicio no disponible". Como el bot espera como máximo 25 segundos, con ese modelo casi nunca
+  alcanzaría a responder. Con el nivel de pago podría ser más rápido: si se quiere probar, cambie `MODELO_GEMINI` y
+  revise en el registro si las respuestas llegan a tiempo.
+- Si Google no responde a tiempo o da un error, el cliente recibe la respuesta normal del bot.
+
 ### Encenderla con Claude (Anthropic)
 
 Cree una cuenta en <https://platform.claude.com>, cargue saldo, cree una clave ("API key") y guárdela en GitHub como
@@ -218,8 +233,8 @@ Al abrir `https://notaria-bot.SU-SUBDOMINIO.workers.dev/` debe leerse "en línea
 
   | Modelo | Cada pregunta | Ejemplo: 10 preguntas al día, 22 días |
   |---|---|---|
-  | `gemini-3.8-flash` (el que viene puesto) | US$ 0,01 a 0,04 | unos US$ 2 a 9 al mes |
-  | `gemini-3.5-flash-lite` (el más económico) | menos de US$ 0,01 | menos de US$ 2 al mes |
+  | `gemini-3.5-flash-lite` (el que viene puesto; el más rápido en las pruebas) | unos US$ 0,01 | unos US$ 2 a 3 al mes |
+  | `gemini-3.8-flash` (más capaz, pero más lento) | US$ 0,01 a 0,03 | unos US$ 2 a 7 al mes |
   | `claude-opus-5-5` (el más capaz) | US$ 0,02 a 0,22 | unos US$ 25 a 30 al mes |
   | `claude-haiku-5-5` | menos de US$ 0,01 | menos de US$ 1 al mes |
 
