@@ -13,7 +13,7 @@ binding = "ESTADO"
 [vars]
 # "compartido": el personal atiende en el mismo número con la app WhatsApp Business.
 # "solo-bot":   el número es solo del bot.
-MODO = "compartido"
+MODO = "solo-bot"
 # Para pausar el bot sin desconectarlo, cambie a "no" y vuelva a publicar.
 BOT_ACTIVO = "si"
 GRAPH_VERSION = "v26.0"
