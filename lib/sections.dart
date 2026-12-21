@@ -1902,7 +1902,7 @@ class SeccionHorario extends StatelessWidget {
           icono: const Icon(Icons.location_on_outlined, color: C.cobre, size: 24),
           titulo: 'Dirección',
           valor: Config.direccion,
-          sub: '${Config.referencia.split(',').first} · Sicuani',
+          sub: Config.referencia.split(',').first,
           accion: 'Cómo llegar',
           onTap: () => abrir(comoLlegarUri),
         ),
