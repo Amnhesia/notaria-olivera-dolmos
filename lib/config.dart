@@ -29,9 +29,8 @@ class Config {
   /// Lo que busca Google Maps para ubicar la notaría en el mapa.
   /// Cuando la notaría tenga su ficha en Google (Perfil de Empresa), ponga aquí
   /// su nombre tal como aparece, p. ej. 'Notaría Jonathan Olivera Dolmos, Sicuani'.
-  /// También acepta coordenadas. Las de ahora caen sobre Jirón Tacna, entre Bolognesi y Dos de Mayo; si el
-  /// marcador no queda justo en la puerta, ponga aquí las exactas ("Compartir" en Google Maps).
-  static const consultaMapa = '-14.27173,-71.22702';
+  /// También acepta coordenadas (las de ahora son las de la puerta del local, en Jirón Tacna 104).
+  static const consultaMapa = '-14.271589,-71.226645';
 
   /// Lugares cercanos que se pueden ver en el mapa: (nombre, para qué, búsqueda en Google Maps).
   static const lugaresCercanos = [
