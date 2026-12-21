@@ -82,7 +82,7 @@ String _hoja(Tramite t) {
   <header>
     <img src="$logo" alt="Notaría Jonathan Olivera Dolmos">
     <div class="datos">
-      <b>${_e(Config.direccion)}</b> · ${_e(Config.ciudad)}<br>
+      <b>${_e(Config.direccion)}</b> · ${_e(Config.ciudad)} · ${_e(Config.referencia.split(',').first)}<br>
       WhatsApp <b>${_e(Config.whatsappVisible)}</b> · Teléfono ${_e(Config.telefonoVisible)}<br>
       Lun. a vie. 9:00 a. m. – 1:00 p. m. y 2:30 – 6:00 p. m. · Sáb. 9:00 a. m. – 1:00 p. m.
     </div>

@@ -31,7 +31,7 @@ void main() {
   test('horario, ubicación, costos y contacto', () {
     expect(a.responder('¿a qué hora atienden?').texto, contains('lunes a viernes'));
     expect(a.responder('¿atienden el sábado?').texto, contains('sábados'));
-    expect(a.responder('¿dónde están ubicados?').texto, contains('Bolognesi'));
+    expect(a.responder('¿dónde están ubicados?').texto, contains('Jirón Tacna 104'));
     expect(a.responder('¿Cuánto cuesta?').texto, contains('costo'));
     expect(a.responder('quiero hablar con una persona').texto, contains('938 141 215'));
     expect(a.responder('¿necesito sacar cita?').texto, contains('acercarse directamente'));
@@ -82,7 +82,7 @@ void main() {
     expect(sinTramite.numerada, isFalse);
     expect(sinTramite.sugerencias, contains('Pasos de Transferencia vehicular'));
     expect(Asistente().responder('Pasos de Compraventa de inmueble').numerada, isTrue);
-    expect(Asistente().responder('como hago para llegar').texto, contains('Bolognesi'));
+    expect(Asistente().responder('como hago para llegar').texto, contains('Jirón Tacna 104'));
   });
 
   test('plazos según el trámite', () {

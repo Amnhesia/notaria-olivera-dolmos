@@ -27,7 +27,7 @@ SITIO = 'https://amnhesia.github.io/notaria-olivera-dolmos/'
 DESTINO = SITIO + '?ver=tramites&ref=cartel-qr'
 
 # Datos que se muestran en el cartel (los mismos de lib/config.dart).
-DIRECCION = 'Jirón Bolognesi 136, Sicuani'
+DIRECCION = 'Jirón Tacna 104, Sicuani'
 WHATSAPP = '938 141 215'
 TELEFONO = '922 547 273'
 

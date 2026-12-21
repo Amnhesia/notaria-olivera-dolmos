@@ -601,9 +601,10 @@ class Asistente {
       'local',
       'oficina',
       'bolognesi',
+      'tacna',
     ])) {
       return const Respuesta(
-        'Estamos en **${Config.direccion}**, ${Config.ciudad}.',
+        'Estamos en **${Config.direccion}**, ${Config.ciudad}. ${Config.referencia}.',
         pie: 'Puede ver el mapa con los lugares cercanos (SUNARP, RENIEC, municipalidad y bancos) o abrir la ruta en Google Maps.',
         acciones: [
           Accion('Cómo llegar', TipoAccion.comoLlegar, principal: true),

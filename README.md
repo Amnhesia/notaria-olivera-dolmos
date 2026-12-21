@@ -1,7 +1,7 @@
 # Notaría Jonathan Olivera Dolmos · Sitio web
 
 Sitio web informativo en **Flutter Web** de la Notaría Jonathan Olivera Dolmos
-(Jirón Bolognesi 136, Sicuani - Canchis - Cusco).
+(Jirón Tacna 104, Sicuani - Canchis - Cusco).
 
 Orden de la página:
 

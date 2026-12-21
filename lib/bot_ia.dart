@@ -182,7 +182,7 @@ String _armarInstrucciones() {
     ..writeln()
     ..writeln('## La notaría')
     ..writeln('- Nombre: ${Config.nombre}. Notario: ${Config.notario}, Notario de Sicuani.')
-    ..writeln('- Dirección: ${Config.direccion}, ${Config.ciudad}.')
+    ..writeln('- Dirección: ${Config.direccion}, ${Config.ciudad}. ${Config.referencia}.')
     ..writeln('- WhatsApp: ${Config.whatsappVisible}. Teléfono: ${Config.telefonoVisible}. Página web: ${Config.sitio}')
     ..writeln(
       '- Sobre el notario (información pública): abogado por la Pontificia Universidad Católica del Perú y maestro '

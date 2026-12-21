@@ -20,14 +20,18 @@ class Config {
   /// Dirección pública de esta página (la usa el bot de WhatsApp para enviar enlaces). Termina en "/".
   static const sitio = 'https://amnhesia.github.io/notaria-olivera-dolmos/';
 
-  static const direccion = 'Jirón Bolognesi 136';
+  static const direccion = 'Jirón Tacna 104';
+
+  /// Cómo reconocer el local al llegar.
+  static const referencia = 'Al costado del Hotel Obada, ex local de la Coop. Santo Domingo de Guzmán';
   static const ciudad = 'Sicuani - Canchis - Cusco';
 
   /// Lo que busca Google Maps para ubicar la notaría en el mapa.
   /// Cuando la notaría tenga su ficha en Google (Perfil de Empresa), ponga aquí
   /// su nombre tal como aparece, p. ej. 'Notaría Jonathan Olivera Dolmos, Sicuani'.
-  /// También acepta coordenadas: '-14.27234,-71.22725'.
-  static const consultaMapa = '-14.27234,-71.22725';
+  /// También acepta coordenadas. Las de ahora caen sobre Jirón Tacna, entre Bolognesi y Dos de Mayo; si el
+  /// marcador no queda justo en la puerta, ponga aquí las exactas ("Compartir" en Google Maps).
+  static const consultaMapa = '-14.27173,-71.22702';
 
   /// Lugares cercanos que se pueden ver en el mapa: (nombre, para qué, búsqueda en Google Maps).
   static const lugaresCercanos = [
