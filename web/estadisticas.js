@@ -73,5 +73,7 @@
   };
 
   // La visita se cuenta al cargar, aunque la persona se vaya antes de que termine de abrir.
-  window.estadistica('/', 'Inicio', false);
+  // Las páginas sueltas de cada trámite indican su propia ruta con data-ruta.
+  var propia = (yo && yo.dataset.ruta) || '';
+  window.estadistica(propia || '/', propia ? document.title : 'Inicio', false);
 })();

@@ -40,12 +40,14 @@ class Portada extends StatelessWidget {
     final esc = esEscritorio(context);
     final bajo = tam.height < 820;
     final muyBajo = esc && tam.height < 760;
-    final altoSello = muyBajo ? 300.0 : (esc ? (amplio ? (bajo ? 380.0 : 440.0) : (bajo ? 330.0 : 360.0)) : (m ? 210.0 : 260.0));
+    final altoSello = muyBajo
+        ? 300.0
+        : (esc ? (amplio ? (bajo ? 380.0 : 440.0) : (bajo ? 330.0 : 360.0)) : (m ? (tam.height * .165).clamp(112.0, 150.0) : 260.0));
     final anchoSello = altoSello * Marca.proporcionSello;
     final hueco = amplio ? 64.0 : 40.0;
     final pad = ancho < 600 ? 22.0 : 40.0;
     final colTexto = math.min(ancho, 1200.0) - 2 * pad - hueco - anchoSello;
-    final padV = m ? 36.0 : (muyBajo ? 22.0 : (bajo ? 36.0 : 52.0));
+    final padV = m ? 26.0 : (muyBajo ? 22.0 : (bajo ? 36.0 : 52.0));
     // Sicuani desde el aire, de fondo al costado (detrás del sello), difuminado hacia el texto.
     final finTexto = (ancho - math.min(ancho, 1200.0)) / 2 + pad + colTexto;
     final video = VideoFondo(
@@ -138,7 +140,7 @@ class Portada extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Aparecer(child: Center(child: sello)),
-                            SizedBox(height: m ? 26 : 36),
+                            SizedBox(height: m ? 20 : 36),
                             Aparecer(
                               retraso: 150,
                               child: _TextoPortada(onBuscar: onBuscar, onVerTramites: onVerTramites),
@@ -279,10 +281,41 @@ class _TextoPortadaState extends State<_TextoPortada> {
     final bajo = altoVista < 820;
     // En laptops de poca altura se omite el párrafo para que la franja de datos se vea completa.
     final muyBajo = esEscritorio(context) && altoVista < 760;
+    // En celulares pequeños también, para que el botón de WhatsApp se vea sin bajar.
+    final sinParrafo = muyBajo || (m && altoVista < 660);
     final tit = m ? 42.0 : (muyBajo ? 54.0 : (ancho >= 1280 ? (bajo ? 66.0 : 76.0) : (ancho >= 1000 ? 60.0 : 64.0)));
     // Como en la tarjeta de presentación: el nombre en cobre y en negrita, el cargo debajo en letra fina.
     final nombre = T.display(tit, color: C.cobre, w: FontWeight.w700, height: 1.04).copyWith(letterSpacing: -tit * .03);
-    final cargo = m ? 20.0 : (muyBajo ? 22.0 : (tit >= 70 ? 28.0 : 25.0));
+    final cargo = m ? (ancho < 380 ? 17.5 : 20.0) : (muyBajo ? 22.0 : (tit >= 70 ? 28.0 : 25.0));
+    final masConsultados = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(right: 4),
+          child: Text('Más consultados:', style: T.cuerpo(13.5, color: C.cremaSuave.withValues(alpha: .8), height: 1.2)),
+        ),
+        for (final (texto, consulta) in _masConsultados)
+          _Atajo(
+            texto: texto,
+            onTap: () {
+              contarAccion('atajo/${rutaDe(texto)}', texto);
+              widget.onBuscar(consulta);
+            },
+          ),
+      ],
+    );
+    final consultar = Boton(
+      texto: 'Consultar por WhatsApp',
+      onTap: () => abrir(whatsappUri('Hola, Notaría Jonathan Olivera Dolmos. Quisiera hacer una consulta sobre un trámite.')),
+    );
+    final verTramites = Boton(
+      texto: 'Ver trámites y requisitos',
+      estilo: EstiloBoton.bordeClaro,
+      icon: Icons.south_rounded,
+      onTap: widget.onVerTramites,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -315,14 +348,14 @@ class _TextoPortadaState extends State<_TextoPortada> {
           ),
         ),
         SizedBox(height: m ? 18 : 22),
-        if (!muyBajo) ...[
+        if (!sinParrafo) ...[
           Text(
             'Atención notarial formal, confiable y cercana. '
             'Revise los requisitos de su trámite y, si tiene alguna duda, escríbanos por WhatsApp.',
             style: T.cuerpo(m ? 15.5 : 17, color: C.cremaSuave, w: FontWeight.w300, height: 1.65),
           ),
         ],
-        SizedBox(height: muyBajo ? 20 : (bajo ? 24 : 32)),
+        SizedBox(height: m ? 18 : (muyBajo ? 20 : (bajo ? 24 : 32))),
         Container(
           height: 60,
           padding: const EdgeInsets.fromLTRB(20, 6, 6, 6),
@@ -353,43 +386,20 @@ class _TextoPortadaState extends State<_TextoPortada> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(right: 4),
-              child: Text('Más consultados:', style: T.cuerpo(13.5, color: C.cremaSuave.withValues(alpha: .8), height: 1.2)),
-            ),
-            for (final (texto, consulta) in _masConsultados)
-              _Atajo(
-                texto: texto,
-                onTap: () {
-                  contarAccion('atajo/${rutaDe(texto)}', texto);
-                  widget.onBuscar(consulta);
-                },
-              ),
-          ],
-        ),
-        SizedBox(height: bajo ? 20 : 26),
-        Wrap(
-          spacing: 14,
-          runSpacing: 12,
-          children: [
-            Boton(
-              texto: 'Consultar por WhatsApp',
-              onTap: () => abrir(whatsappUri('Hola, Notaría Jonathan Olivera Dolmos. Quisiera hacer una consulta sobre un trámite.')),
-            ),
-            Boton(
-              texto: 'Ver trámites y requisitos',
-              estilo: EstiloBoton.bordeClaro,
-              icon: Icons.south_rounded,
-              onTap: widget.onVerTramites,
-            ),
-          ],
-        ),
+        // En el celular, WhatsApp va antes que los accesos rápidos para que se vea sin bajar.
+        if (m) ...[
+          const SizedBox(height: 12),
+          SizedBox(width: double.infinity, child: consultar),
+          const SizedBox(height: 18),
+          masConsultados,
+          const SizedBox(height: 20),
+          verTramites,
+        ] else ...[
+          const SizedBox(height: 16),
+          masConsultados,
+          SizedBox(height: bajo ? 20 : 26),
+          Wrap(spacing: 14, runSpacing: 12, children: [consultar, verTramites]),
+        ],
       ],
     );
   }
@@ -2760,7 +2770,7 @@ class Pie extends StatelessWidget {
         children: [
           Container(height: 1, color: C.cobre.withValues(alpha: .4)),
           Padding(
-            padding: EdgeInsets.only(top: esc ? 64 : 52, bottom: 28),
+            padding: EdgeInsets.only(top: esc ? 64 : 52, bottom: esMovil(context) ? 150 : 28),
             child: Contenedor(
               maxWidth: 1280,
               child: Column(
@@ -2798,7 +2808,10 @@ class Pie extends StatelessWidget {
                       Wrap(
                         spacing: 26,
                         runSpacing: 8,
-                        children: [for (var i = 0; i < secciones.length; i++) _EnlacePie(texto: secciones[i], onTap: () => ir(i + 1))],
+                        children: [
+                          for (var i = 0; i < secciones.length; i++) _EnlacePie(texto: secciones[i], onTap: () => ir(i + 1)),
+                          _EnlacePie(texto: 'Privacidad', onTap: () => abrir(direccionSitio().resolve('privacidad.html'))),
+                        ],
                       ),
                       Text('© ${DateTime.now().year} ${Config.nombre}', style: T.cuerpo(13, color: C.cremaSuave.withValues(alpha: .6))),
                     ],

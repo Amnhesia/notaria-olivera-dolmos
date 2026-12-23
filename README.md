@@ -20,7 +20,8 @@ Orden de la página:
 
 Videos de fondo: son archivos propios en `web/videos/` (usados con autorización de sus autores, JAIJO y DRONE
 CAPOS), sin sonido y en bucle. El de la portada se descarga junto con la página; el del arco, solo cuando el
-visitante se acerca a esa sección. Mientras cargan se ve su imagen fija (`.jpg`); si el visitante tiene activado "reducir movimiento" o el ahorro de datos, queda solo esa imagen.
+visitante se acerca a esa sección. Mientras cargan se ve su imagen fija (`.jpg`); si el visitante tiene activado "reducir movimiento" o el ahorro de datos, queda solo esa imagen, igual que con
+conexión lenta (2G/3G). En el celular se usa `sicuani-movil.mp4`, una versión de unos 2 MB.
 La lógica está en `web/fondo_video.js` y el widget en `lib/video_fondo.dart`.
 
 Para cambiarlos o volver a generarlos desde los originales:
@@ -31,6 +32,12 @@ destello blanco del original (un fundido a blanco entre dos tomas) y une las tom
 Real-ESRGAN): los originales de 640x360 pasan a 1280x720. En una computadora de 4 núcleos tarda unos 40 minutos.
 Si se quita `archivo:` de `videoSicuani`/`videoCusco` en `lib/config.dart`, se vuelve a usar YouTube
 (con `data-youtube="si"` en la etiqueta de `fondo_video.js` en `web/index.html`).
+
+Páginas para buscadores: el texto de Flutter no lo pueden leer Google ni otros buscadores, así que al publicar se
+crea una página sencilla por trámite (`tramites/compraventa-de-inmueble.html`), una lista (`tramites/`) y el
+`sitemap.xml`. Salen de `lib/tramites.dart` con `dart run herramientas/paginas_tramites.dart build/web`; no se editan a mano.
+
+Letra: Inter, reducida a los caracteres del español, en `assets/letras/` (`google_fonts` la usa en vez de descargarla).
 
 Enlaces directos: cada trámite tiene su enlace (`?tramite=compraventa-de-inmueble`), que abre sus requisitos
 al entrar. Aparece en la barra de direcciones al abrir un trámite y en el botón **Compartir**, que también envía

@@ -236,6 +236,7 @@ class _BotonState extends State<Boton> {
               border: Border.all(color: borde, width: 1.2),
             ),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (icono != null) ...[icono, const SizedBox(width: 10)],

@@ -9,6 +9,7 @@ import 'config.dart';
 import 'enlaces.dart';
 import 'estadisticas.dart';
 import 'glosario.dart';
+import 'idioma.dart';
 import 'models.dart';
 import 'sections.dart';
 import 'theme.dart';
@@ -24,6 +25,9 @@ class NotariaApp extends StatelessWidget {
     title: 'Notaría Jonathan Olivera Dolmos | Sicuani - Cusco',
     debugShowCheckedModeBanner: false,
     theme: buildTheme(),
+    locale: idioma,
+    supportedLocales: const [idioma],
+    localizationsDelegates: textosEnEspanol,
     home: const Inicio(),
   );
 }
@@ -41,6 +45,10 @@ class _InicioState extends State<Inicio> {
   final scaffold = GlobalKey<ScaffoldState>();
   bool conSombra = false;
 
+  /// En el celular los botones flotantes aparecen al bajar: al inicio taparían el buscador y los
+  /// accesos rápidos, y la portada ya tiene su propio botón de WhatsApp.
+  bool pasoPortada = false;
+
   static const menu = ['Inicio', 'Trámites', 'Horario', 'Ubicación', 'Nosotros', 'Preguntas'];
 
   @override
@@ -48,7 +56,13 @@ class _InicioState extends State<Inicio> {
     super.initState();
     scroll.addListener(() {
       final s = scroll.offset > 8;
-      if (s != conSombra) setState(() => conSombra = s);
+      final p = scroll.offset > MediaQuery.sizeOf(context).height * .85;
+      if (s != conSombra || p != pasoPortada) {
+        setState(() {
+          conSombra = s;
+          pasoPortada = p;
+        });
+      }
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _alLlegar());
   }
@@ -99,7 +113,7 @@ class _InicioState extends State<Inicio> {
       key: scaffold,
       backgroundColor: C.fondo,
       appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(88),
+        preferredSize: Size.fromHeight(esMovil(context) ? 72 : 88),
         child: _Barra(sombra: conSombra, menu: menu, ir: ir, abrirMenu: () => scaffold.currentState?.openEndDrawer()),
       ),
       endDrawer: _MenuMovil(
@@ -109,14 +123,17 @@ class _InicioState extends State<Inicio> {
           Future.delayed(const Duration(milliseconds: 250), () => ir(i));
         },
       ),
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          BotonAsistente(ir: ir),
-          const SizedBox(height: 14),
-          const _WhatsAppFlotante(),
-        ],
+      floatingActionButton: _AlBajar(
+        visible: !esMovil(context) || pasoPortada,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            BotonAsistente(ir: ir),
+            const SizedBox(height: 14),
+            const _WhatsAppFlotante(),
+          ],
+        ),
       ),
       body: SingleChildScrollView(
         controller: scroll,
@@ -149,6 +166,29 @@ class _InicioState extends State<Inicio> {
   }
 }
 
+/// Muestra u oculta los botones flotantes con suavidad (ocultos, no se pueden tocar ni leer).
+class _AlBajar extends StatelessWidget {
+  const _AlBajar({required this.visible, required this.child});
+  final bool visible;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final duracion = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260);
+    return IgnorePointer(
+      ignoring: !visible,
+      child: ExcludeSemantics(
+        excluding: !visible,
+        child: AnimatedSlide(
+          duration: duracion,
+          curve: Curves.easeOutCubic,
+          offset: visible ? Offset.zero : const Offset(0, .25),
+          child: AnimatedOpacity(duration: duracion, opacity: visible ? 1 : 0, child: child),
+        ),
+      ),
+    );
+  }
+}
+
 class _Barra extends StatelessWidget {
   const _Barra({required this.sombra, required this.menu, required this.ir, required this.abrirMenu});
   final bool sombra;
@@ -172,7 +212,7 @@ class _Barra extends StatelessWidget {
         child: Contenedor(
           maxWidth: 1280,
           child: SizedBox(
-            height: 87,
+            height: m ? 71 : 87,
             child: Row(
               children: [
                 MouseRegion(

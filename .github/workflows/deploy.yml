@@ -26,7 +26,10 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze
+      - run: flutter test
       - run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+      # Una página de texto por trámite, para que los buscadores puedan leer los requisitos.
+      - run: dart run herramientas/paginas_tramites.dart build/web
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

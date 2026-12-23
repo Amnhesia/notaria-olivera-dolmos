@@ -14,6 +14,7 @@ dependencies:
   google_fonts: ^9.0.0
   flutter_svg: ^2.6.0
   material_ui: ^1.14.0
+  cupertino_ui: ^1.1.8
 
 dev_dependencies:
   flutter_test:
@@ -26,3 +27,5 @@ flutter:
     - assets/img/
     - assets/img/entidades/
     - assets/svg/
+    # Letra Inter reducida a los caracteres del español (google_fonts la usa en vez de descargarla).
+    - assets/letras/

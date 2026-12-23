@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-PE">
 <head>
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
@@ -20,6 +20,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Sello de la Notaría Jonathan Olivera Dolmos sobre una vista aérea de la Plaza de Armas de Sicuani">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="sitemap" type="application/xml" href="sitemap.xml">
   <link rel="canonical" href="https://amnhesia.github.io/notaria-olivera-dolmos/">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Notaría Jonathan Olivera Dolmos">
@@ -27,6 +28,9 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png"/>
   <link rel="manifest" href="manifest.json">
+  <!-- Adelanta la descarga del programa mientras se dibuja la pantalla de carga. -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preload" href="main.dart.js" as="script">
   <style>
     html,body{margin:0;height:100%;background:#382E25}
     #carga{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;transition:opacity .5s}
@@ -36,10 +40,14 @@
     #carga .barra i{display:block;width:40%;height:100%;background:#DC9146;animation:ir 1.3s ease-in-out infinite}
     @keyframes latido{50%{opacity:.75}}
     @keyframes ir{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+    #lista-tramites{position:fixed;left:-9999px;top:8px;z-index:9;padding:12px 18px;background:#EFE0C7;color:#382E25;font:600 15px "Helvetica Neue",Arial,sans-serif}
+    #lista-tramites:focus{left:8px}
     @media (prefers-reduced-motion:reduce){#carga img,#carga .barra i{animation:none}}
   </style>
 </head>
 <body>
+  <!-- Versión en texto simple (para buscadores, lectores de pantalla y teclado). -->
+  <a id="lista-tramites" href="tramites/">Ver la lista de trámites en texto simple</a>
   <div id="carga">
     <img src="assets/assets/svg/isotipo.svg" alt="">
     <div class="t">NOTARÍA JONATHAN OLIVERA DOLMOS</div>
@@ -53,8 +61,8 @@
     });
   </script>
   <!-- Estadísticas anónimas sin cookies: ponga en data-codigo el código de su sitio de GoatCounter. -->
-  <script src="estadisticas.js?v=1" data-codigo="notariajhonathanolivera" defer></script>
-  <script src="fondo_video.js?v=7" data-precarga="videos/sicuani.mp4" defer></script>
+  <script src="estadisticas.js?v=2" data-codigo="notariajhonathanolivera" defer></script>
+  <script src="fondo_video.js?v=8" data-precarga="videos/sicuani.mp4" defer></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

@@ -50,6 +50,11 @@ ffmpeg -loglevel error -y "${S_IN[@]}" -an \
   -filter_complex "[0:v]$SIN_DESTELLO,$S_VF,fade=t=in:st=0:d=0.8,fade=t=out:st=$SAL_S:d=0.9,format=yuv420p[v]" -map "[v]" \
   -c:v libx264 -preset veryslow -crf $S_CRF -profile:v high -g 48 -movflags +faststart \
   web/videos/sicuani.mp4
+# Versión liviana para celulares: 480p y los primeros 45 segundos (unos 2 MB).
+ffmpeg -loglevel error -y -t 45 -i web/videos/sicuani.mp4 -an \
+  -vf "scale=854:480:flags=lanczos,fade=t=out:st=44.1:d=0.9,format=yuv420p" \
+  -c:v libx264 -preset slow -crf 35 -profile:v high -g 48 -movflags +faststart \
+  web/videos/sicuani-movil.mp4
 ffmpeg -loglevel error -y -ss 1.2 -i web/videos/sicuani.mp4 -frames:v 1 -q:v 6 web/videos/sicuani.jpg
 
 ffmpeg -loglevel error -y -t "$FINC" -i "$C_IN" -an \

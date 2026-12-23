@@ -59,15 +59,27 @@
     return reducido || !!(c && c.saveData);
   }
 
+  // Conexión lenta (2G/3G): se deja la imagen fija y no se descarga el video.
+  function conexionLenta() {
+    var c = navigator.connection;
+    return !!(c && /(^|-)[23]g$/.test(c.effectiveType || ''));
+  }
+
+  // En pantallas de celular se usa la versión liviana, si el video la tiene.
+  var LIVIANOS = { 'videos/sicuani.mp4': 'videos/sicuani-movil.mp4' };
+  function segunPantalla(src) {
+    return window.matchMedia && window.matchMedia('(max-width: 760px)').matches ? LIVIANOS[src] || src : src;
+  }
+
   // Lo que se adelanta mientras carga el resto del sitio (atributos de la etiqueta <script>):
   //  data-youtube="si": pide ya la API de YouTube.
   //  data-precarga="videos/a.mp4 videos/b.mp4": empieza a descargar esos archivos.
   var guion = document.currentScript;
   var precargados = {};
-  if (guion && !sinMovimiento()) {
+  if (guion && !sinMovimiento() && !conexionLenta()) {
     if (guion.getAttribute('data-youtube') === 'si') conApi(function () {});
     (guion.getAttribute('data-precarga') || '').split(/\s+/).forEach(function (src) {
-      if (src) precargados[src] = nuevoVideo(src);
+      if (src) precargados[src] = nuevoVideo(segunPantalla(src));
     });
   }
 
@@ -96,7 +108,7 @@
    */
   window.videoFondo = function (caja, json) {
     var o = JSON.parse(json);
-    var quieto = sinMovimiento() || typeof IntersectionObserver === 'undefined';
+    var quieto = sinMovimiento() || (o.archivo && conexionLenta()) || typeof IntersectionObserver === 'undefined';
     if (quieto && !(o.archivo && o.poster)) return;
     ponerEstilo();
     caja.classList.add('vf');
@@ -324,7 +336,7 @@
     delete precargados[o.archivo];
     caja.dataset.estado = 'espera';
     function colocar() {
-      if (!v) v = nuevoVideo(o.archivo);
+      if (!v) v = nuevoVideo(segunPantalla(o.archivo));
       capa.insertBefore(v, o.poster ? capa.children[1] : capa.firstChild);
       v.style.opacity = '0';
       v.style.transition = 'opacity .8s ease';
